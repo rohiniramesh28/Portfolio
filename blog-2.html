@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI's Blind Spot: When Models Ignore Causal Relationships | Rohini R</title>
+    <meta name="description"
+        content="Exploring why modern AI models struggle with causality, relying on correlations instead of understanding true cause-and-effect relationships, and how Graph Neural Networks with counterfactual reasoning can solve this critical limitation.">
+    <style>
+        /* --- Copied Styles from the sample --- */
+        /* 1. --- Reset & Base Styles --- */
+        :root {
+            --font-primary: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+            --font-serif: "Merriweather", "Georgia", serif;
+            --font-mono: "Fira Code", "Courier New", monospace;
+            --color-text: #333;
+            --color-bg: #ffffff;
+            --color-primary: #0d6efd;
+            --color-secondary: #6c757d;
+            --color-accent: #fd7e14;
+            --color-border: #dee2e6;
+            --color-code-bg: #f8f9fa;
+            --color-blockquote-border: var(--color-primary);
+            --color-illustration-bg: #e9ecef;
+            --color-illustration-border: var(--color-accent);
+            --container-width: 800px;
+            --toc-width: 220px;
+            --layout-gap: calc(var(--spacing-unit) * 2.5);
+            --main-wrapper-width: calc(var(--container-width) + var(--toc-width) + var(--layout-gap));
+            --spacing-unit: 1rem;
+            --border-radius: 6px;
+            --transition-speed: 0.3s;
+            --transition-speed-fast: 0.15s;
+            --header-height: 65px;
+        }
+
+        body.dark-mode {
+            --color-text: #e9ecef;
+            --color-bg: #121212;
+            --color-primary: #4dabf7;
+            --color-secondary: #adb5bd;
+            --color-accent: #ff922b;
+            --color-border: #495057;
+            --color-code-bg: #2a2a2a;
+            --color-blockquote-border: var(--color-primary);
+            --color-illustration-bg: #343a40;
+            --color-illustration-border: var(--color-accent);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 100%;
+        }
+
+        body {
+            font-family: var(--font-primary);
+            line-height: 1.7;
+            color: var(--color-text);
+            background-color: var(--color-bg);
+            transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        img,
+        video,
+        figure,
+        canvas,
+        iframe {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: var(--spacing-unit) 0;
+        }
+
+        a {
+            color: var(--color-primary);
+            text-decoration: none;
+            transition: color var(--transition-speed-fast) ease, opacity var(--transition-speed-fast) ease;
+        }
+
+        a:hover {
+            color: var(--color-accent);
+            text-decoration: underline;
+        }
+
+        *:focus-visible {
+            outline: 3px dashed var(--color-primary);
+            outline-offset: 3px;
+        }
+
+        h2[id],
+        h3[id],
+        h4[id],
+        section[id] {
+            scroll-margin-top: calc(var(--header-height) + var(--spacing-unit) * 1.5);
+        }
+
+        /* 2. --- Layout Structure --- */
+        .container {
+            width: 90%;
+            max-width: var(--container-width);
+            margin: 0 auto;
+            padding: 0 calc(var(--spacing-unit) / 2);
+        }
+
+        .content-wrapper {
+            width: 90%;
+            max-width: var(--main-wrapper-width);
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: minmax(0, var(--container-width)) auto;
+            gap: var(--layout-gap);
+            align-items: start;
+        }
+
+        .article-column {
+            grid-column: 1 / 2;
+            max-width: 100%;
+        }
+
+        .toc-column {
+            grid-column: 2 / 3;
+            width: var(--toc-width);
+            position: sticky;
+            top: calc(var(--header-height) + var(--spacing-unit) * 1.5);
+            height: calc(100vh - var(--header-height) - var(--spacing-unit) * 3);
+            overflow-y: auto;
+        }
+
+        #progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+            width: 0%;
+            z-index: 100;
+            transition: width 0.1s linear;
+        }
+
+        /* 3. --- Header --- */
+        .site-header {
+            background-color: rgba(var(--color-bg-rgb, 255, 255, 255), 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            padding: calc(var(--spacing-unit) * 0.75) 0;
+            position: sticky;
+            top: 0;
+            z-index: 99;
+            transition: background-color var(--transition-speed) ease, border-color var(--transition-speed) ease;
+            height: var(--header-height);
+        }
+
+        body.dark-mode .site-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            --color-bg-rgb: 255, 255, 255;
+            --color-primary-rgb: 13, 110, 253;
+        }
+
+        body.dark-mode {
+            --color-bg-rgb: 18, 18, 18;
+            --color-primary-rgb: 77, 171, 247;
+        }
+
+        .site-header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 100%;
+            max-width: var(--main-wrapper-width);
+        }
+
+        .logo {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--color-text);
+            transition: color var(--transition-speed-fast) ease;
+        }
+
+        .logo:hover {
+            text-decoration: none;
+            color: var(--color-primary);
+        }
+
+        .main-navigation ul {
+            list-style: none;
+            display: flex;
+            gap: calc(var(--spacing-unit) * 1.8);
+        }
+
+        .main-navigation a {
+            font-weight: 500;
+            color: var(--color-secondary);
+            position: relative;
+            padding: 5px 0;
+        }
+
+        .main-navigation a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--color-primary);
+            transition: width var(--transition-speed) ease;
+        }
+
+        .main-navigation a:hover::after,
+        .main-navigation a.active::after {
+            width: 100%;
+        }
+
+        .main-navigation a.active,
+        .main-navigation a:hover {
+            color: var(--color-primary);
+            text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            .main-navigation {
+                display: none;
+            }
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: calc(var(--spacing-unit) * 1.2);
+        }
+
+        .header-actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.3rem;
+            color: var(--color-secondary);
+            transition: color var(--transition-speed-fast) ease, transform var(--transition-speed-fast) ease;
+            padding: 5px;
+        }
+
+        .header-actions button:hover {
+            color: var(--color-primary);
+            transform: scale(1.1);
+            background-color: rgba(var(--color-primary-rgb), 0.08);
+            border-radius: 50%;
+        }
+
+        .header-actions button:focus-visible {
+            outline: 2px solid var(--color-primary);
+            outline-offset: 2px;
+            background-color: rgba(var(--color-primary-rgb), 0.08);
+            border-radius: 50%;
+        }
+
+        #search-input {
+            display: none;
+            border: 1px solid var(--color-border);
+            padding: 6px 10px;
+            border-radius: var(--border-radius);
+            background-color: var(--color-bg);
+            color: var(--color-text);
+        }
+
+        body.search-active #search-input {
+            display: inline-block;
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0)
+            }
+        }
+
+        /* 4. --- Main Content Area --- */
+        .main-content {
+            flex-grow: 1;
+            padding: calc(var(--spacing-unit) * 2.5) 0;
+        }
+
+        .blog-post {
+            background-color: var(--color-bg);
+            transition: background-color var(--transition-speed) ease;
+        }
+
+        .back-to-blog {
+            display: inline-block;
+            margin-bottom: calc(var(--spacing-unit) * 1.5);
+            font-weight: 500;
+            color: var(--color-secondary);
+        }
+
+        .back-to-blog:hover {
+            color: var(--color-primary);
+            text-decoration: none;
+        }
+
+        .post-featured-image {
+            margin-bottom: calc(var(--spacing-unit) * 2);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            transition: box-shadow var(--transition-speed) ease;
+            max-height: 350px;
+            object-fit: cover;
+        }
+
+        body.dark-mode .post-featured-image {
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.05);
+        }
+
+        .post-featured-image img {
+            width: 100%;
+            max-width: none;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            border-radius: 0;
+            object-fit: cover;
+            max-height: 350px;
+        }
+
+        .post-meta {
+            font-size: 0.9rem;
+            color: var(--color-secondary);
+            margin-bottom: var(--spacing-unit);
+            display: flex;
+            flex-wrap: wrap;
+            gap: calc(var(--spacing-unit) * 1.2);
+            align-items: center;
+        }
+
+        .post-meta .category a {
+            background-color: var(--color-primary);
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: calc(var(--border-radius) / 1.5);
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            transition: background-color var(--transition-speed-fast) ease, transform var(--transition-speed-fast) ease;
+            display: inline-block;
+        }
+
+        .post-meta .category a:hover {
+            background-color: var(--color-accent);
+            text-decoration: none;
+            transform: translateY(-2px);
+        }
+
+        .post-title {
+            font-size: 2.8rem;
+            font-family: var(--font-serif);
+            font-weight: 700;
+            line-height: 1.25;
+            margin-bottom: var(--spacing-unit);
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .author-info {
+            display: flex;
+            align-items: center;
+            gap: calc(var(--spacing-unit) * 0.75);
+            margin-bottom: calc(var(--spacing-unit) * 2.5);
+            font-size: 0.95rem;
+        }
+
+        .author-info .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--color-border);
+        }
+
+        .author-info .author-name {
+            font-weight: 500;
+            color: var(--color-text);
+            transition: color var(--transition-speed-fast) ease;
+        }
+
+        .content-body {
+            font-family: var(--font-serif);
+            font-size: 1.15rem;
+            line-height: 1.8;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .content-body>*+* {
+            margin-top: calc(var(--spacing-unit) * 1.8);
+        }
+
+        .content-body h2,
+        .content-body h3,
+        .content-body h4 {
+            font-family: var(--font-primary);
+            font-weight: 700;
+            line-height: 1.3;
+            margin-top: calc(var(--spacing-unit) * 3);
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .content-body h2[id] {
+            font-size: 2rem;
+            border-bottom: 2px solid var(--color-primary);
+            padding-bottom: 5px;
+            display: inline-block;
+        }
+
+        .content-body h3[id] {
+            font-size: 1.6rem;
+        }
+
+        .content-body h4[id] {
+            font-size: 1.3rem;
+            color: var(--color-primary);
+        }
+
+        .content-body h2:not([id]) {
+            font-size: 2rem;
+            border-bottom: 2px solid var(--color-primary);
+            padding-bottom: 5px;
+            display: inline-block;
+        }
+
+        .content-body h3:not([id]) {
+            font-size: 1.6rem;
+        }
+
+        .content-body h4:not([id]) {
+            font-size: 1.3rem;
+            color: var(--color-primary);
+        }
+
+        .content-body p,
+        .content-body ul,
+        .content-body ol,
+        .content-body blockquote,
+        .content-body figure,
+        .content-body pre,
+        .content-body section,
+        .content-body table,
+        .content-body iframe,
+        .content-body img {
+            transition: none;
+        }
+
+        .content-body figure {
+            margin: calc(var(--spacing-unit) * 1.5) 0;
+        }
+
+        .content-body figcaption {
+            font-size: 0.9rem;
+            color: var(--color-secondary);
+            text-align: center;
+            margin-top: calc(var(--spacing-unit) * 0.5);
+        }
+
+        .content-body img {
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        body.dark-mode .content-body img {
+            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.05);
+        }
+
+        .content-body ul,
+        .content-body ol {
+            margin-left: calc(var(--spacing-unit) * 1.5);
+            padding-left: var(--spacing-unit);
+        }
+
+        .content-body li {
+            margin-bottom: calc(var(--spacing-unit) * 0.5);
+        }
+
+        .content-body blockquote {
+            border-left: 5px solid var(--color-blockquote-border);
+            padding-left: calc(var(--spacing-unit) * 1.5);
+            margin-left: 0;
+            font-style: italic;
+            font-size: 1.2rem;
+            color: var(--color-secondary);
+            transition: border-color var(--transition-speed) ease, color var(--transition-speed) ease;
+        }
+
+        .content-body code:not(pre > code) {
+            font-family: var(--font-mono);
+            background-color: var(--color-code-bg);
+            padding: 3px 6px;
+            border-radius: var(--border-radius);
+            font-size: 0.9em;
+            color: var(--color-text);
+            transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+            border: 1px solid var(--color-border);
+        }
+
+        body.dark-mode .content-body code:not(pre > code) {
+            color: #f8f9fa;
+            border-color: #444;
+        }
+
+        .content-body pre {
+            background-color: var(--color-code-bg);
+            padding: calc(var(--spacing-unit) * 1.5);
+            border-radius: var(--border-radius);
+            overflow-x: auto;
+            position: relative;
+            transition: background-color var(--transition-speed) ease;
+            border: 1px solid var(--color-border);
+            margin: var(--spacing-unit) 0;
+        }
+
+        .content-body pre code {
+            background-color: transparent;
+            padding: 0;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+            display: block;
+            border: none;
+            box-shadow: none;
+            border-radius: 0;
+        }
+
+        body.dark-mode .content-body pre code {
+            color: #f8f9fa;
+        }
+
+        .copy-code-button {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background-color: var(--color-secondary);
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: var(--border-radius);
+            font-size: 0.85rem;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity var(--transition-speed) ease, background-color var(--transition-speed-fast) ease, transform var(--transition-speed-fast) ease;
+            transform: translateY(5px);
+        }
+
+        .content-body pre:hover .copy-code-button {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .copy-code-button:hover {
+            background-color: var(--color-primary);
+            transform: scale(1.05) translateY(0);
+        }
+
+        .copy-code-button.copied {
+            background-color: var(--color-accent);
+            transform: scale(1.05) translateY(0);
+        }
+
+        .connect-container {
+            max-width: 100%;
+            margin: calc(var(--spacing-unit) * 3) 0;
+            padding: calc(var(--spacing-unit) * 2);
+            border-radius: var(--border-radius);
+            background: var(--color-illustration-bg);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            font-family: var(--font-primary);
+            border: 1px solid var(--color-border);
+        }
+
+        body.dark-mode .connect-container {
+            background: var(--color-illustration-bg);
+            box-shadow: 0 5px 15px rgba(255, 255, 255, 0.03);
+        }
+
+        .connect-heading {
+            color: var(--color-text);
+            font-size: 1.8rem;
+            margin-bottom: var(--spacing-unit);
+            position: relative;
+            padding-bottom: calc(var(--spacing-unit) * 0.5);
+            font-family: var(--font-primary);
+            font-weight: 700;
+            border-bottom: none;
+            display: inline-block;
+        }
+
+        .connect-heading::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            bottom: -2px;
+            height: 3px;
+            width: 60px;
+            background-color: var(--color-primary);
+            border-radius: 3px;
+        }
+
+        .connect-text {
+            color: var(--color-secondary);
+            font-size: 1.05rem;
+            line-height: 1.7;
+            margin-bottom: calc(var(--spacing-unit) * 1.5);
+            font-family: var(--font-serif);
+        }
+
+        .social-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--spacing-unit);
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .social-link {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 18px;
+            background-color: var(--color-bg);
+            border: 1px solid var(--color-border);
+            border-radius: 50px;
+            text-decoration: none;
+            color: var(--color-text);
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .social-link:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        body.dark-mode .social-link {
+            background-color: var(--color-code-bg);
+            border-color: var(--color-border);
+            color: var(--color-text);
+        }
+
+        body.dark-mode .social-link:hover {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+
+        .social-link:hover .icon {
+            transform: scale(1.1);
+        }
+
+        .icon {
+            margin-right: 8px;
+            transition: transform 0.3s ease;
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .linkedin:hover {
+            background-color: var(--color-bg);
+        }
+
+        .instagram:hover {
+            background-color: var(--color-bg);
+        }
+
+        .github:hover {
+            background-color: var(--color-bg);
+        }
+
+        body.dark-mode .linkedin:hover {
+            background-color: var(--color-code-bg);
+        }
+
+        body.dark-mode .instagram:hover {
+            background-color: var(--color-code-bg);
+        }
+
+        body.dark-mode .github:hover {
+            background-color: var(--color-code-bg);
+        }
+
+        @media (max-width: 600px) {
+            .social-links {
+                flex-direction: row;
+            }
+
+            .social-link {
+                width: auto;
+                justify-content: flex-start;
+            }
+        }
+
+        .content-body .math {
+            text-align: center;
+            margin: var(--spacing-unit) 0;
+            padding: var(--spacing-unit);
+            background-color: var(--color-code-bg);
+            border-radius: var(--border-radius);
+            overflow-x: auto;
+            border: 1px solid var(--color-border);
+        }
+
+        .content-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: calc(var(--spacing-unit) * 2) 0;
+            font-size: 0.95rem;
+            border: 1px solid var(--color-border);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .content-body th,
+        .content-body td {
+            border: 1px solid var(--color-border);
+            padding: calc(var(--spacing-unit) * 0.75);
+            text-align: left;
+        }
+
+        .content-body thead th {
+            background-color: var(--color-code-bg);
+            font-weight: 600;
+            color: var(--color-text);
+        }
+
+        .content-body tbody tr:nth-child(even) {
+            background-color: var(--color-code-bg);
+        }
+
+        body.dark-mode .content-body tbody tr:nth-child(even) {
+            background-color: rgba(var(--color-bg-rgb), 0.1);
+        }
+
+        body.dark-mode .content-body thead th {
+            background-color: var(--color-code-bg);
+        }
+
+        .section-divider {
+            height: 5px;
+            width: 100px;
+            margin: calc(var(--spacing-unit) * 3) auto;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-accent), var(--color-primary));
+            background-size: 200% 100%;
+            border-radius: 3px;
+            animation: gradient-shift 4s linear infinite;
+        }
+
+        @keyframes gradient-shift {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .post-tags {
+            margin-top: calc(var(--spacing-unit) * 3);
+            padding-top: calc(var(--spacing-unit) * 1.5);
+            border-top: 1px solid var(--color-border);
+            transition: border-color var(--transition-speed) ease;
+        }
+
+        .post-tags span {
+            font-weight: 600;
+            margin-right: var(--spacing-unit);
+            color: var(--color-secondary);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .post-tags a {
+            display: inline-block;
+            background-color: var(--color-code-bg);
+            color: var(--color-secondary);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            margin-right: calc(var(--spacing-unit) / 2);
+            margin-bottom: calc(var(--spacing-unit) / 2);
+            transition: background-color var(--transition-speed-fast) ease, color var(--transition-speed-fast) ease, transform var(--transition-speed-fast) ease;
+            border: 1px solid var(--color-border);
+        }
+
+        .post-tags a:hover {
+            background-color: var(--color-primary);
+            color: #fff;
+            text-decoration: none;
+            transform: translateY(-2px) scale(1.03);
+            border-color: var(--color-primary);
+        }
+
+        .social-share {
+            margin-top: calc(var(--spacing-unit) * 3);
+            padding: calc(var(--spacing-unit) * 2);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            background-color: var(--color-code-bg);
+            text-align: center;
+            transition: border-color var(--transition-speed) ease, background-color var(--transition-speed) ease;
+        }
+
+        .social-share h3 {
+            margin-bottom: calc(var(--spacing-unit) * 1.5);
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .share-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: calc(var(--spacing-unit) * 0.75);
+        }
+
+        .share-buttons a,
+        .share-buttons button {
+            display: inline-block;
+            padding: 10px 16px;
+            margin: 5px;
+            color: #fff;
+            background-color: #0056b3;
+            border: none;
+            border-radius: 5px;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 14px;
+            /* Add comprehensive transitions like tags */
+            transition: all 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .share-buttons a:hover,
+        .share-buttons button:hover {
+            background-color: #004494;
+            /* Add transform animation like tags */
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+            text-decoration: none;
+        }
+
+        /* Add click/active animation */
+        .share-buttons a:active,
+        .share-buttons button:active {
+            transform: translateY(-1px) scale(0.98);
+            transition: transform 0.1s ease;
+        }
+
+        .share-linkedin {
+            background-color: #0056b3;
+        }
+
+        .share-email {
+            background-color: #0056b3;
+        }
+
+        .share-copy {
+            background-color: var(--color-secondary);
+        }
+
+        .share-copy.copied {
+            background-color: var(--color-accent) !important;
+        }
+
+        #native-share-button {
+            background-color: #0056b3;
+        }
+
+        .author-bio {
+            margin-top: calc(var(--spacing-unit) * 4);
+            padding: calc(var(--spacing-unit) * 2);
+            background-color: var(--color-code-bg);
+            border-radius: var(--border-radius);
+            display: flex;
+            gap: calc(var(--spacing-unit) * 1.5);
+            align-items: flex-start;
+            transition: background-color var(--transition-speed) ease;
+            border: 1px solid var(--color-border);
+        }
+
+        .author-bio .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 3px solid var(--color-bg);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .author-bio-content h4 {
+            margin-bottom: calc(var(--spacing-unit) / 1.5);
+            font-size: 1.3rem;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .author-bio-content p {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--color-secondary);
+            transition: color var(--transition-speed) ease;
+            margin-bottom: var(--spacing-unit);
+        }
+
+        .author-social-links a {
+            margin-right: 12px;
+            font-size: 1.3rem;
+            color: var(--color-secondary);
+            transition: color var(--transition-speed-fast) ease, transform var(--transition-speed-fast) ease;
+            display: inline-block;
+        }
+
+        .author-social-links a:hover {
+            color: var(--color-primary);
+            transform: scale(1.1);
+        }
+
+        .author-social-links a svg {
+            width: 20px;
+            height: 20px;
+            vertical-align: middle;
+            fill: currentColor;
+        }
+
+        .related-posts {
+            margin-top: calc(var(--spacing-unit) * 4);
+            padding-top: calc(var(--spacing-unit) * 2.5);
+            border-top: 1px solid var(--color-border);
+            transition: border-color var(--transition-speed) ease;
+        }
+
+        .related-posts h2 {
+            text-align: center;
+            margin-bottom: calc(var(--spacing-unit) * 2);
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .related-posts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: calc(var(--spacing-unit) * 1.5);
+        }
+
+        .related-post-card {
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            background-color: var(--color-bg);
+            transition: border-color var(--transition-speed) ease, box-shadow 0.3s ease, transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .related-post-card:hover {
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            border-color: var(--color-primary);
+            transform: translateY(-5px);
+        }
+
+        body.dark-mode .related-post-card {
+            background-color: var(--color-code-bg);
+        }
+
+        body.dark-mode .related-post-card:hover {
+            box-shadow: 0 8px 25px rgba(255, 255, 255, 0.08);
+        }
+
+        .related-post-card a:first-child:focus-visible {
+            outline-offset: -3px;
+        }
+
+        .related-post-card img {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            border-bottom: 1px solid var(--color-border);
+            transition: transform 0.3s ease;
+            margin: 0;
+        }
+
+        .related-post-card:hover img {
+            transform: scale(1.05);
+        }
+
+        .related-post-card-content {
+            padding: calc(var(--spacing-unit) * 1.2);
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .related-post-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: calc(var(--spacing-unit) / 1.5);
+            line-height: 1.4;
+            flex-grow: 1;
+        }
+
+        .related-post-card h3 a {
+            color: var(--color-text);
+            transition: color var(--transition-speed-fast) ease;
+        }
+
+        .related-post-card h3 a:hover {
+            color: var(--color-primary);
+            text-decoration: none;
+        }
+
+        .related-post-card .post-meta {
+            font-size: 0.8rem;
+            margin-top: var(--spacing-unit);
+            margin-bottom: 0;
+            gap: calc(var(--spacing-unit) / 1.5);
+            color: var(--color-secondary);
+        }
+
+        .comments-section {
+            margin-top: calc(var(--spacing-unit) * 4);
+            padding-top: calc(var(--spacing-unit) * 2.5);
+            border-top: 1px solid var(--color-border);
+            transition: border-color var(--transition-speed) ease;
+        }
+
+        .comments-section h2 {
+            margin-bottom: calc(var(--spacing-unit) * 1.8);
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        #comment-form {
+            border: 1px solid var(--color-border);
+            padding: calc(var(--spacing-unit) * 1.5);
+            border-radius: var(--border-radius);
+            background-color: var(--color-code-bg);
+            margin-bottom: calc(var(--spacing-unit) * 2.5);
+        }
+
+        #comment-form p {
+            font-weight: 500;
+            margin-bottom: var(--spacing-unit);
+            font-size: 1.1rem;
+        }
+
+        #comment-form textarea,
+        #comment-form input[type="text"],
+        #comment-form input[type="email"] {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: var(--spacing-unit);
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            font-family: inherit;
+            font-size: 1rem;
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            transition: border-color var(--transition-speed) ease, background-color var(--transition-speed) ease, color var(--transition-speed) ease, box-shadow 0.2s ease;
+        }
+
+        #comment-form textarea:focus,
+        #comment-form input:focus {
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(var(--color-primary-rgb), 0.2);
+            outline: none;
+        }
+
+        #comment-form .form-row {
+            display: flex;
+            gap: var(--spacing-unit);
+            margin-bottom: var(--spacing-unit);
+        }
+
+        #comment-form .form-row>input {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 600px) {
+            #comment-form .form-row {
+                flex-direction: column;
+            }
+        }
+
+        #comment-form button {
+            padding: 12px 25px;
+            background-color: var(--color-primary);
+            color: #fff;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: background-color var(--transition-speed-fast) ease, transform var(--transition-speed-fast) ease;
+        }
+
+        #comment-form button:hover {
+            background-color: var(--color-accent);
+            transform: translateY(-2px);
+        }
+
+        #comment-form button:active {
+            transform: translateY(0);
+        }
+
+        .gh-comments-info {
+            background-color: var(--color-illustration-bg);
+            border: 1px dashed var(--color-secondary);
+            padding: calc(var(--spacing-unit) * 1.5);
+            margin: calc(var(--spacing-unit)*2) 0;
+            border-radius: var(--border-radius);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--color-secondary);
+        }
+
+        .gh-comments-info p {
+            margin-bottom: 1em;
+        }
+
+        .gh-comments-info strong {
+            color: var(--color-text);
+        }
+
+        .gh-comments-info code {
+            font-size: 0.85em;
+            padding: 2px 5px;
+            background-color: rgba(0, 0, 0, 0.05);
+            border-radius: 3px;
+        }
+
+        body.dark-mode .gh-comments-info code {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        #comment-thread-container {
+            margin-top: calc(var(--spacing-unit) * 2);
+        }
+
+        /* 5. --- Footer --- */
+        .site-footer {
+            background-color: var(--color-code-bg);
+            color: var(--color-secondary);
+            padding: calc(var(--spacing-unit) * 2.5) 0;
+            margin-top: calc(var(--spacing-unit) * 4);
+            font-size: 0.9rem;
+            text-align: center;
+            transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+            border-top: 1px solid var(--color-border);
+        }
+
+        .site-footer .container {
+            max-width: var(--main-wrapper-width);
+        }
+
+        .site-footer a {
+            color: var(--color-secondary);
+            transition: color var(--transition-speed-fast) ease;
+        }
+
+        .site-footer a:hover {
+            color: var(--color-primary);
+        }
+
+        .footer-links {
+            margin-top: calc(var(--spacing-unit) / 1.5);
+        }
+
+        .footer-links a {
+            margin: 0 10px;
+        }
+
+        /* 6. --- Utility & Interaction Styles --- */
+        #back-to-top {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            background-color: var(--color-primary);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 1.8rem;
+            line-height: 50px;
+            text-align: center;
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity var(--transition-speed) ease, visibility var(--transition-speed) ease, background-color var(--transition-speed-fast) ease, transform 0.2s ease;
+            z-index: 90;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        #back-to-top.visible {
+            opacity: 0.8;
+            visibility: visible;
+            transform: scale(1);
+        }
+
+        #back-to-top:hover {
+            opacity: 1;
+            background-color: var(--color-accent);
+            transform: scale(1.1);
+        }
+
+        #back-to-top:active {
+            transform: scale(1);
+        }
+
+        /* 7. --- Table of Contents Styling --- */
+        #toc-container {
+            padding: calc(var(--spacing-unit) * 1);
+            border-left: 1px solid var(--color-border);
+            transition: border-color var(--transition-speed) ease;
+        }
+
+        #toc-container h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: var(--spacing-unit);
+            padding-bottom: calc(var(--spacing-unit) * 0.5);
+            border-bottom: 1px solid var(--color-border);
+            color: var(--color-text);
+        }
+
+        #toc-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        #toc-list li {
+            margin-bottom: calc(var(--spacing-unit) * 0.5);
+        }
+
+        #toc-list a {
+            display: block;
+            color: var(--color-secondary);
+            padding: 4px 0;
+            transition: color var(--transition-speed-fast), border-left-color var(--transition-speed-fast), transform var(--transition-speed-fast);
+            border-left: 3px solid transparent;
+            padding-left: calc(var(--spacing-unit) * 0.75);
+            text-decoration: none;
+        }
+
+        #toc-list a:hover {
+            color: var(--color-primary);
+            transform: translateX(3px);
+            text-decoration: none;
+        }
+
+        #toc-list a.active {
+            color: var(--color-primary);
+            font-weight: 600;
+            border-left-color: var(--color-primary);
+        }
+
+        /* --- Responsive Adjustments --- */
+        @media (max-width: 1024px) {
+            .content-wrapper {
+                grid-template-columns: 1fr;
+                max-width: var(--container-width);
+                width: 90%;
+            }
+
+            .toc-column {
+                display: none;
+            }
+
+            .site-header .container,
+            .site-footer .container {
+                max-width: var(--container-width);
+            }
+
+            .post-featured-image img {
+                max-width: 800px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .post-title {
+                font-size: 2.2rem;
+            }
+
+            .content-body {
+                font-size: 1.1rem;
+            }
+
+            .content-body h2 {
+                font-size: 1.8rem;
+            }
+
+            .content-body h3 {
+                font-size: 1.5rem;
+            }
+
+            .author-bio {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .author-bio .avatar {
+                margin-bottom: var(--spacing-unit);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .related-posts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .share-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .share-buttons a,
+            .share-buttons button {
+                width: 100%;
+                max-width: 200px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="progress-bar"></div>
+    <header class="site-header">
+        <div class="container">
+            <a href="bloghome.html" class="logo">Rohini's Blog</a>
+            <nav class="main-navigation">
+            </nav>
+            <div class="header-actions">
+                <input type="search" id="search-input" placeholder="Search posts..." aria-label="Search Input">
+                <button id="search-toggle" aria-label="Toggle Search" title="Search">🔍</button>
+                <button id="theme-toggle" aria-label="Toggle Dark Mode" title="Toggle Dark Mode">🌓</button>
+            </div>
+        </div>
+    </header>
+    <main class="main-content">
+        <div class="content-wrapper">
+            <a href="bloghome.html" class="back-to-blog">← Back to Home</a>
+            <div class="article-column">
+                <article class="blog-post" itemscope itemtype="http://schema.org/BlogPosting">
+                    <figure class="post-featured-image">
+                        <img src="assets/blog_cover_image/blog-2.png"
+                            alt="AI neural network with causal relationships visualization" itemprop="image"
+                            loading="eager">
+                    </figure>
+                    <div class="post-meta">
+                        <span class="category"><a href="#category-ai" itemprop="articleSection">AI</a></span>
+                        <span class="category"><a href="#category-machine-learning" itemprop="articleSection">Machine
+                                Learning</a></span>
+                        <span class="category"><a href="#category-causality"
+                                itemprop="articleSection">Causality</a></span>
+                        <span class="reading-time" title="Estimated reading time">⏱️ Calculating...</span>
+                        <time class="publication-date" datetime="2025-01-06" itemprop="datePublished">August 6,
+                            2025</time>
+                    </div>
+                    <h1 class="post-title" itemprop="headline">AI's Blind Spot: When Models Ignore Causal Relationships
+                        and Settle for Correlations</h1>
+                    <div class="author-info" itemprop="author" itemscope itemtype="http://schema.org/Person">
+                        <img src="assets/myself/Rohini profile.png" alt="Rohini Avatar" class="avatar" itemprop="image">
+                        <span class="author-name" itemprop="name">Rohini R</span>
+                    </div>
+                    <div class="content-body" itemprop="articleBody">
+                        <h2 id="introduction">Introduction</h2>
+                        <p>Modern deep learning models are astonishingly good at finding patterns. Trained on vast
+                            amounts of data, they can detect subtle statistical relationships and make highly accurate
+                            predictions. But there's a critical flaw: they don't understand causality.</p>
+                        <p>These models answer the question "What usually happens together?" — not "Why does it happen?"
+                            They operate on correlation, not cause and effect.</p>
+                        <p>This becomes a serious problem when AI is used in real-world situations where understanding
+                            the "why" matters. For instance, a model might learn from data that people carrying
+                            umbrellas often appear on rainy days and mistakenly infer that carrying an umbrella causes
+                            rain. In reality, of course, rain causes people to carry umbrellas.</p>
+                        <p>This confusion between cause and correlation can lead to dangerously flawed decisions when AI
+                            systems are deployed in critical domains like healthcare, finance, criminal justice, or
+                            public policy — where the stakes are high and understanding the true drivers behind events
+                            is essential.</p>
+
+                        <h2 id="core-problem">The Core Problem: Correlation ≠ Causation</h2>
+                        <p>Deep learning thrives on big data and pattern recognition. It excels at spotting correlations
+                            — even those humans might miss. But this strength is also a weakness.</p>
+                        <p>Because these models lack causal understanding, they often:</p>
+                        <ul>
+                            <li>Pick up on spurious correlations</li>
+                            <li>Fail under distribution shift (when the real-world changes)</li>
+                            <li>Misinterpret effects as causes</li>
+                        </ul>
+                        <p>These failures aren't just theoretical — they happen in real-world systems and have serious
+                            consequences.</p>
+
+                        <h3 id="medical-example">Real-World Example — Medical AI</h3>
+                        <blockquote>
+                            "Wearing a mask" = COVID-positive
+                        </blockquote>
+                        <p><strong>Why did this happen?</strong></p>
+                        <p>In early pandemic data, many COVID-positive patients were already wearing masks. An AI
+                            trained on such data might learn the wrong correlation: mask = infected.</p>
+                        <p><strong>Evidence:</strong></p>
+                        <p>A notable example is from a Stanford radiology study where an AI model predicted COVID-19
+                            from chest X-rays. The model learned to associate hospital name tags or portable X-ray
+                            machines (often used for COVID patients) with the disease — not the lung condition itself.
+                        </p>
+                        <p>Similar spurious correlations were found with "mask" → COVID in early medical image datasets.
+                        </p>
+
+                        <h2 id="why-models-fail">Why Do Current Models Fail?</h2>
+                        <p>Most deep learning models today are pattern detectors. They learn from training data and
+                            assume:</p>
+                        <ul>
+                            <li>The training data will look just like the real world.</li>
+                            <li>The patterns they find are always reliable and meaningful.</li>
+                            <li>There are no hidden factors messing with the results.</li>
+                        </ul>
+                        <p>But in reality, that's rarely true:</p>
+                        <ul>
+                            <li><strong>The real world changes</strong> — A model trained before COVID might fail
+                                post-pandemic.</li>
+                            <li><strong>Biases sneak into data</strong> — If historical hiring data favored one gender,
+                                the model might too.</li>
+                            <li><strong>People and systems intervene</strong> — New laws, technologies, or user behavior
+                                can shift everything.</li>
+                        </ul>
+                        <p>Because of this, models that don't understand causality can make bad decisions when the
+                            environment changes — even slightly. They don't know why something works, so when conditions
+                            shift, they break.</p>
+                        <figure>
+                            <img src="assets/content_images/blog2_image1.png" loading="lazy">
+                        </figure>
+                        <p>That's why I say:</p>
+                        <blockquote>
+                            Correlation is fragile. Causality is robust.
+                        </blockquote>
+                        <p>To truly generalize, models must go beyond pattern-matching and start asking "What causes
+                            what?"</p>
+
+                        <h2 id="solution">The Unique Solution: Causal Learning with GNNs + Counterfactuals</h2>
+                        <p>To fix this, we must blend deep learning with causality.</p>
+
+                        <h3 id="step1">Step 1: Learn Causal Graphs from Data</h3>
+                        <p>In causal reasoning, we don't just look for patterns — we try to uncover the underlying
+                            structure of the world.</p>
+                        <ul>
+                            <li><strong>Nodes</strong> = Variables (events or states)</li>
+                            <li><strong>Edges</strong> = Cause-effect relationships between variables</li>
+                        </ul>
+                        <figure>
+                            <img src="assets/content_images/blog2_image2.png" alt="Causal Graph Structure"
+                                loading="lazy">
+                        </figure>
+                        <p>This is the power of causality: it helps us separate true causes from coincidental
+                            correlations.</p>
+
+                        <h3 id="step2">Step 2: Integrate into Graph Neural Networks (GNNs)</h3>
+                        <h4>Understanding GNN with a Tamil Cinema Example:</h4>
+                        <p>Imagine you're analyzing a Tamil movie plot where characters and events are connected
+                            causally.</p>
+                        <p>Let's take a common Tamil movie storyline:</p>
+                        <p><em>The hero is betrayed → goes to jail → trains hard → returns to seek justice.</em></p>
+                        <p>I can represent this as a causal graph:</p>
+                        <p><strong>Betrayal → Jail Time → Training → Revenge</strong></p>
+                        <p>Each event (node) affects the next. Now, imagine you want a model to learn how the story
+                            develops — not just which scenes appear together, but how one causes the other.</p>
+                        <p>Here's where Graph Neural Networks (GNNs) come in:</p>
+                        <ul>
+                            <li>Each node = an event or variable (like "Jail Time" or "Training")</li>
+                            <li>Each edge = a cause-effect link</li>
+                            <li>A GNN learns how information flows through this structure — like how betrayal leads to
+                                revenge, via the intermediate steps</li>
+                        </ul>
+                        <p>So instead of just saying:</p>
+                        <p><em>"These events appear together in many movies"</em></p>
+                        <p>A GNN helps the model learn:</p>
+                        <p><em>"Betrayal triggers a chain of events, eventually leading to revenge"</em></p>
+                        <p>This is causal learning, not just pattern matching.</p>
+
+                        <h4>How It Works:</h4>
+                        <ul>
+                            <li>Each node = a variable (e.g., in healthcare: symptoms, diseases, treatments)</li>
+                            <li>Each edge = a causal relationship (e.g., fever causes fatigue, or infection leads to
+                                cough)</li>
+                            <li>A GNN propagates information along these edges, modeling how causes affect outcomes</li>
+                        </ul>
+                        <p>This lets the model learn the flow of influence, not just co-occurrence.</p>
+
+                        <h4>Example Pseudo-code:</h4>
+                        <pre><code class="language-python">import torch
+import torch.nn as nn
+from torch_geometric.nn import GATConv
+
+class CausalGNN(nn.Module):
+def __init__(self, in_channels, out_channels):
+    super(CausalGNN, self).__init__()
+    self.gnn = GATConv(in_channels, out_channels)  # Attention over causal edges
+
+def forward(self, x, edge_index):
+    # x = node features (e.g., betrayal, jail, training)
+    # edge_index = graph structure (who causes what)
+    return self.gnn(x, edge_index)</code><button class="copy-code-button" aria-label="Copy code snippet">Copy</button></pre>
+
+                        <h4>Why This Matters</h4>
+                        <p>Most deep learning models learn what correlates. GNNs applied to causal graphs help us learn
+                            what influences what.</p>
+                        <ul>
+                            <li>Improves generalization to new scenarios</li>
+                            <li>Handles interventions (e.g., what if we skip "training"?)</li>
+                            <li>Reflects real-world dynamics instead of shallow patterns</li>
+                        </ul>
+
+                        <h3 id="step3">Step 3: Counterfactual Inference</h3>
+                        <p>One of the most powerful things causal models allow us to do is ask "What if?"</p>
+                        <p>This is counterfactual reasoning — going beyond observation to simulate alternate realities.
+                        </p>
+                        <p>This enables us to ask counterfactual questions, such as:</p>
+                        <blockquote>"What would have happened if X had not occurred?"</blockquote>
+                        <p>This kind of thinking allows for robust decision-making, even in uncertain or changing
+                            environments.</p>
+
+                        <h4>Real-World Example — Healthcare:</h4>
+                        <p>Suppose a patient recovers after receiving Drug A. A traditional AI model might learn:</p>
+                        <blockquote>"Patients who take Drug A usually recover."</blockquote>
+                        <p>But with causal reasoning, we can simulate:</p>
+                        <blockquote>"Would this patient still have recovered if we hadn't given Drug A?"</blockquote>
+                        <p>This allows us to:</p>
+                        <ul>
+                            <li>Test medical interventions virtually (before applying them in real life)</li>
+                            <li>Identify hidden confounders (e.g., Was it Drug A or the patient's lifestyle?)</li>
+                            <li>Simulate alternate outcomes, supporting personalized and ethical decisions</li>
+                        </ul>
+
+                        <h4>Why Normal AI Fails Here</h4>
+                        <p>Traditional machine learning models only learn from what actually happened in the data.</p>
+                        <p>They can't reason about what could have happened instead — they lack a causal model of the
+                            world.</p>
+                        <p>Only by building models that understand cause and effect — like those using causal graphs and
+                            GNNs — can we overcome this limitation.</p>
+                        <figure>
+                            <img src="assets/content_images/blog2_image3.png"
+                                alt="Counterfactual Reasoning Visualization" loading="lazy">
+                        </figure>
+
+                        <h2 id="future-work">Future Work</h2>
+                        <ul>
+                            <li><strong>Causal Pretraining:</strong> Integrate causal reasoning in large LLMs</li>
+                            <li><strong>Causal Transformers:</strong> Add inductive bias for cause-effect detection</li>
+                            <li><strong>Lifelong Causal Learning:</strong> Update causal graphs over time</li>
+                            <li><strong>Explainable AI:</strong> Provide not just predictions, but why they happen</li>
+                        </ul>
+
+                        <h2 id="conclusion">Conclusion</h2>
+                        <p>Today's AI is undeniably powerful — capable of recognizing patterns at superhuman scale.</p>
+                        <p>But it remains surprisingly fragile, often fooled by surface-level correlations that don't
+                            hold up in the real world.</p>
+                        <p>If we want AI that doesn't just imitate intelligence but actually understands, we need a
+                            shift in approach.</p>
+                        <p><strong>The way forward?</strong></p>
+                        <p>Move from correlation-based predictions to causality-based reasoning.</p>
+                        <p>By integrating:</p>
+                        <ul>
+                            <li><strong>Causal Discovery</strong> — to map out what causes what</li>
+                            <li><strong>Graph Neural Networks (GNNs)</strong> — to model the flow of influence</li>
+                            <li><strong>Counterfactual Simulation</strong> — to ask "What if?" and test interventions
+                            </li>
+                        </ul>
+                        <p>These approaches can lead to AI systems that are:</p>
+                        <ul>
+                            <li>Robust in changing environments</li>
+                            <li>Interpretable for critical decisions</li>
+                            <li>Generalizable to unseen scenarios</li>
+                        </ul>
+                        <p>Causality isn't just a feature — it's the foundation for truly intelligent systems.</p>
+                        <p>
+                            Thanks for reading!<br>
+                            If this post helped clarify a common misconception, feel free to share it with others who
+                            might benefit.
+                        </p>
+
+                        <p>
+                            I'd love to hear your thoughts — connect with me on <a
+                                href="https://www.linkedin.com/in/rohini-r-ba410b258" target="_blank">LinkedIn</a>.
+                        </p>
+
+                        <p>
+                            For tutorials, tech insights, and creative content, check out my <a
+                                href="https://youtube.com" target="_blank">YouTube </a>channel — don't forget to like,
+                            share, and subscribe to stay updated!
+                        </p>
+                    </div>
+
+                    <!-- Post Tags -->
+                    <div class="post-tags" itemprop="keywords">
+                        <span>Tags:</span>
+                        <a href="#tag-artificial-intelligence">Artificial Intelligence</a>
+                        <a href="#tag-causality">Causality</a>
+                        <a href="#tag-machine-learning">Machine Learning</a>
+                        <a href="#tag-deep-learning">Deep Learning</a>
+                        <a href="#tag-gnn">GNN</a>
+                        <a href="#tag-counterfactual">Counterfactual</a>
+                        <a href="#tag-correlation">Correlation</a>
+                    </div>
+
+                    <!-- Social Share Section -->
+                    <div class="social-share">
+                        <h3>Share This Post</h3>
+                        <div class="share-buttons">
+                            <a href="https://www.linkedin.com/shareArticle?mini=true&url=https://medium.com/p/30613f0a8b67&title=AI's%20Blind%20Spot"
+                                class="share-linkedin" target="_blank" rel="noopener noreferrer"
+                                aria-label="Share on LinkedIn">LinkedIn</a>
+                            <a href="mailto:?subject=Check%20out%20this%20post%20on%20AI%20causality!&body=Thought%20you%20might%20find%20this%20interesting%3A%0A%0Ahttps://medium.com/p/30613f0a8b67"
+                                class="share-email" aria-label="Share via Email">Email</a>
+                            <button id="copy-link-button" class="share-copy" aria-label="Copy post link">Copy
+                                Link</button>
+                            <button id="native-share-button" aria-label="Share natively"
+                                style="display: none;">Share</button>
+                        </div>
+                    </div>
+
+                    <!-- Author Bio -->
+                    <section class="author-bio" itemprop="author" itemscope itemtype="http://schema.org/Person">
+                        <img src="assets/myself/Rohini profile.png" alt="Rohini R Avatar" class="avatar"
+                            itemprop="image">
+                        <div class="author-bio-content">
+                            <h4 itemprop="name">Rohini R</h4>
+                            <p itemprop="description">AI researcher passionate about causal reasoning and building
+                                robust machine learning systems. Exploring innovative approaches to move beyond
+                                correlation-based AI towards truly intelligent systems that understand cause and effect.
+                                Let's connect and grow together!
+                            </p>
+                            <div class="author-social-links">
+                                <a href="https://www.linkedin.com/in/rohini-r-ba410b258" target="_blank"
+                                    rel="noopener me" aria-label="LinkedIn" title="LinkedIn">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                        fill="currentColor">
+                                        <path
+                                            d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+                                    </svg>
+                                </a>
+                                <a href="mailto:rohiniramesh2005@gmail.com" aria-label="Email" title="Email">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor"
+                                        viewBox="0 0 22 22">
+                                        <path
+                                            d="M1.5 4.5h21v15h-21v-15zm19.5 1.5l-9 7.5-9-7.5v12h18v-12zm-9 6l9-7.5h-18l9 7.5z" />
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    </section>
+
+
+                    <!-- Comments Section -->
+                    <section id="comments" class="comments-section">
+                        <h2>Join the Discussion (<span id="comment-count">0</span>)</h2>
+                        <div class="gh-comments-info">
+                            <p><strong>Comments via GitHub Discussions:</strong> This blog uses <a
+                                    href="https://giscus.app/" target="_blank" rel="noopener">Giscus</a>, which
+                                leverages GitHub Discussions for comments.</p>
+                            <p>You'll need a GitHub account to comment. Comments will appear in a dedicated
+                                Discussion category within the blog's repository.</p>
+                        </div>
+                        <div id="comment-thread-container">
+                            <!-- Replace with your actual Giscus configuration -->
+                            <script src="https://giscus.app/client.js" data-repo="rohiniramesh28/rohini-blog-comments"
+                                data-repo-id="R_kgDOPZVEXA" data-category="General"
+                                data-category-id="DIC_kwDOPZVEXM4Ct2Wh" data-mapping="pathname" data-strict="0"
+                                data-reactions-enabled="1" data-emit-metadata="0" data-input-position="bottom"
+                                data-theme="preferred_color_scheme" data-lang="en" crossorigin="anonymous" async>
+                                </script>
+                            <noscript>Please enable JavaScript to view the comments powered by Giscus.</noscript>
+                        </div>
+                    </section>
+                </article>
+            </div>
+            <!-- Table of Contents Column -->
+            <aside class="toc-column">
+                <nav id="toc-container" aria-label="Table of Contents">
+                    <h3>Table of Contents</h3>
+                    <ol id="toc-list">
+                        <li><a href="#introduction">1. Introduction</a></li>
+                        <li><a href="#core-problem">2. The Core Problem</a></li>
+                        <li><a href="#medical-example">3. Medical AI Example</a></li>
+                        <li><a href="#why-models-fail">4. Why Models Fail</a></li>
+                        <li><a href="#solution">5. The Solution</a></li>
+                        <li><a href="#step1">6. Step 1: Causal Graphs</a></li>
+                        <li><a href="#step2">7. Step 2: GNNs</a></li>
+                        <li><a href="#step3">8. Step 3: Counterfactuals</a></li>
+                        <li><a href="#future-work">9. Future Work</a></li>
+                        <li><a href="#conclusion">10. Conclusion</a></li>
+                    </ol>
+                </nav>
+            </aside>
+        </div>
+    </main>
+    <footer class="site-footer">
+        <div class="container">
+            <p>&copy; 2025 Rohini R. Exploring AI causality and responsible technology.</p>
+            <div class="footer-links">
+                <a href="#privacy">Privacy Policy</a> |
+                <a href="#terms">Terms of Use</a> |
+                <a href="#contact">Contact</a>
+            </div>
+        </div>
+    </footer>
+    <button id="back-to-top" aria-label="Back to top" title="Back to top" style="transform: scale(0);">↑</button>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Theme Toggle
+            const themeToggleButton = document.getElementById('theme-toggle');
+            const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+            const currentTheme = localStorage.getItem('theme');
+            const sunIcon = '☀️';
+            const moonIcon = '🌓';
+            let isDarkMode = false;
+            const setTheme = (theme) => {
+                isDarkMode = theme === 'dark';
+                document.body.classList.toggle('dark-mode', isDarkMode);
+                themeToggleButton.textContent = isDarkMode ? sunIcon : moonIcon;
+                themeToggleButton.setAttribute('aria-label', `Switch to ${isDarkMode ? 'Light' : 'Dark'} Mode`);
+                localStorage.setItem('theme', theme);
+                const giscusFrame = document.querySelector('iframe.giscus-frame');
+                if (giscusFrame) {
+                    giscusFrame.contentWindow.postMessage({
+                        giscus: {
+                            setConfig: {
+                                theme: theme === 'dark' ? 'dark' : 'light'
+                            }
+                        }
+                    }, 'https://giscus.app');
+                }
+                if (isDarkMode) {
+                    document.body.style.setProperty('--color-bg-rgb', '18, 18, 18');
+                    document.body.style.setProperty('--color-primary-rgb', '77, 171, 247');
+                } else {
+                    document.body.style.setProperty('--color-bg-rgb', '255, 255, 255');
+                    document.body.style.setProperty('--color-primary-rgb', '13, 110, 253');
+                }
+            };
+            const initialTheme = currentTheme || (prefersDarkScheme.matches ? 'dark' : 'light');
+            setTheme(initialTheme);
+            themeToggleButton.addEventListener('click', () => {
+                setTheme(document.body.classList.contains('dark-mode') ? 'light' : 'dark');
+            });
+            prefersDarkScheme.addEventListener('change', (e) => {
+                if (!localStorage.getItem('theme')) setTheme(e.matches ? 'dark' : 'light');
+            });
+
+            // Search Toggle
+            const searchToggleButton = document.getElementById('search-toggle');
+            const searchInput = document.getElementById('search-input');
+            searchToggleButton.addEventListener('click', () => {
+                document.body.classList.toggle('search-active');
+                if (document.body.classList.contains('search-active')) searchInput.focus();
+            });
+
+            // Back to Top Button
+            const backToTopButton = document.getElementById('back-to-top');
+            window.addEventListener('scroll', () => {
+                const isVisible = window.scrollY > 400;
+                backToTopButton.classList.toggle('visible', isVisible);
+                backToTopButton.style.transform = isVisible ? 'scale(1)' : 'scale(0)';
+            }, { passive: true });
+            backToTopButton.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+            // Reading Progress Bar
+            const progressBar = document.getElementById('progress-bar');
+            const updateProgressBar = () => {
+                const contentBody = document.querySelector('.content-body');
+                if (!contentBody) return;
+                const element = document.documentElement;
+                const body = document.body;
+                const scrollableHeight = Math.max(
+                    body.scrollHeight, body.offsetHeight,
+                    element.clientHeight, element.scrollHeight, element.offsetHeight
+                ) - window.innerHeight;
+                const scrolled = scrollableHeight > 0 ? (window.scrollY / scrollableHeight) * 100 : 0;
+                progressBar.style.width = `${Math.min(scrolled, 100)}%`;
+            };
+            window.addEventListener('scroll', updateProgressBar, { passive: true });
+            window.addEventListener('resize', updateProgressBar);
+            updateProgressBar();
+
+            // Copy Code Button
+            document.querySelectorAll('.content-body pre').forEach(pre => {
+                if (!pre.querySelector('.copy-code-button')) {
+                    const button = document.createElement('button');
+                    button.className = 'copy-code-button';
+                    button.textContent = 'Copy';
+                    button.setAttribute('aria-label', 'Copy code snippet');
+                    pre.appendChild(button);
+                }
+            });
+            document.querySelectorAll('.copy-code-button').forEach(button => {
+                const pre = button.closest('pre');
+                const code = pre?.querySelector('code');
+                if (!code || !navigator.clipboard) { button.style.display = 'none'; return; }
+                button.addEventListener('click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(code.innerText);
+                        button.textContent = 'Copied!'; button.classList.add('copied');
+                        setTimeout(() => { button.textContent = 'Copy'; button.classList.remove('copied'); }, 2000);
+                    } catch (err) { console.error('Copy failed:', err); button.textContent = 'Error'; }
+                });
+            });
+
+            // Copy Link Button
+            const copyLinkButton = document.getElementById('copy-link-button');
+            if (copyLinkButton && navigator.clipboard) {
+                copyLinkButton.addEventListener('click', async () => {
+                    try {
+                        const postUrl = window.location.href;
+                        await navigator.clipboard.writeText(postUrl);
+                        copyLinkButton.textContent = 'Link Copied!';
+                        copyLinkButton.classList.add('copied');
+                        setTimeout(() => {
+                            copyLinkButton.textContent = 'Copy Link';
+                            copyLinkButton.classList.remove('copied');
+                        }, 2000);
+                    } catch (err) {
+                        console.error('Copy link failed:', err);
+                        copyLinkButton.textContent = 'Error';
+                    }
+                });
+            } else if (copyLinkButton) {
+                copyLinkButton.style.display = 'none';
+            }
+
+            // Native Share API Button
+            const nativeShareButton = document.getElementById('native-share-button');
+            if (nativeShareButton && navigator.share) {
+                nativeShareButton.style.display = 'inline-flex';
+                nativeShareButton.addEventListener('click', async () => {
+                    try {
+                        const postTitle = document.querySelector('.post-title')?.innerText || document.title;
+                        const shareUrl = window.location.href;
+                        await navigator.share({
+                            title: postTitle,
+                            text: `Check out this post: ${postTitle}`,
+                            url: shareUrl
+                        });
+                    } catch (err) {
+                        if (err.name !== 'AbortError') {
+                            console.error('Share failed:', err);
+                        }
+                    }
+                });
+            } else if (nativeShareButton) {
+                nativeShareButton.style.display = 'none';
+            }
+
+            // Table of Contents Active State Highlighting
+            const tocLinks = document.querySelectorAll('#toc-list a');
+            const sections = [];
+            tocLinks.forEach(link => {
+                const sectionId = link.getAttribute('href')?.substring(1);
+                if (sectionId) {
+                    const section = document.getElementById(sectionId);
+                    if (section) sections.push(section);
+                    else console.warn(`TOC link points to non-existent section: #${sectionId}`);
+                }
+            });
+            if (tocLinks.length > 0 && sections.length > 0) {
+                const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 65;
+                const topMarginOffset = headerHeight + (1.5 * 16);
+                const observerOptions = {
+                    root: null,
+                    rootMargin: `-${topMarginOffset}px 0px -60% 0px`,
+                    threshold: 0
+                };
+                const activateTocLink = (id) => {
+                    tocLinks.forEach(link => {
+                        link.classList.remove('active');
+                        if (link.getAttribute('href') === `#${id}`) {
+                            link.classList.add('active');
+                        }
+                    });
+                };
+                let lastActiveLink = null;
+                const observerCallback = (entries) => {
+                    let topVisibleSectionId = null;
+                    let minTop = Infinity;
+                    entries.forEach(entry => {
+                        const rect = entry.boundingClientRect;
+                        if (entry.isIntersecting || rect.bottom > topMarginOffset) {
+                            if (rect.top < minTop) {
+                                minTop = rect.top;
+                                topVisibleSectionId = entry.target.id;
+                            }
+                        }
+                    });
+                    if (topVisibleSectionId) {
+                        activateTocLink(topVisibleSectionId);
+                        lastActiveLink = topVisibleSectionId;
+                    } else if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 5) {
+                        if (lastActiveLink) {
+                            activateTocLink(lastActiveLink);
+                        } else if (sections.length > 0) {
+                            activateTocLink(sections[sections.length - 1].id);
+                        }
+                    } else if (window.scrollY === 0) {
+                        if (sections.length > 0) {
+                            activateTocLink(sections[0].id);
+                            lastActiveLink = sections[0].id;
+                        }
+                    }
+                };
+                const scrollObserver = new IntersectionObserver(observerCallback, observerOptions);
+                sections.forEach(section => scrollObserver.observe(section));
+            } else {
+                console.log("TOC or Sections not found for active state highlighting.");
+            }
+
+            // Dynamic Reading Time Calculation
+            try {
+                const contentBody = document.querySelector('.content-body');
+                const readingTimeSpan = document.querySelector('.reading-time');
+                if (contentBody && readingTimeSpan) {
+                    const text = contentBody.innerText || contentBody.textContent;
+                    const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+                    const wordsPerMinute = 200;
+                    const minutes = Math.max(1, Math.ceil(wordCount / wordsPerMinute));
+                    readingTimeSpan.innerHTML = `⏱️ ~${minutes} min read`;
+                    readingTimeSpan.title = `Estimated reading time: ${minutes} minutes (${wordCount} words)`;
+                }
+            } catch (e) {
+                console.error("Could not calculate reading time:", e);
+                const readingTimeSpan = document.querySelector('.reading-time');
+                if (readingTimeSpan) readingTimeSpan.innerHTML = `⏱️ Reading time N/A`;
+            }
+
+            // Giscus Comment Count
+            const commentCountSpan = document.getElementById('comment-count');
+            if (commentCountSpan) {
+                window.addEventListener('message', event => {
+                    if (event.origin !== 'https://giscus.app') return;
+                    if (event.data && event.data.giscus && event.data.giscus.discussion) {
+                        const commentCount = event.data.giscus.discussion.totalCommentCount;
+                        commentCountSpan.textContent = commentCount;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Silent Cost of Intelligence: A Deep Dive into the Sustainability Challenge of LLMs | Rohini R</title>
+    <meta name="description"
+        content="Exploring the environmental impact of Large Language Models and the urgent need for sustainable AI deployment practices.">
+    <!-- Include MathJax for rendering LaTeX equations -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        /* --- Copied Styles from Rohini's blog --- */
+        :root {
+            --font-primary: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+            --font-serif: "Merriweather", "Georgia", serif;
+            --font-mono: "Fira Code", "Courier New", monospace;
+            --color-text: #333;
+            --color-bg: #ffffff;
+            --color-primary: #0d6efd;
+            --color-secondary: #6c757d;
+            --color-accent: #fd7e14;
+            --color-border: #dee2e6;
+            --color-code-bg: #f8f9fa;
+            --color-blockquote-border: var(--color-primary);
+            --color-illustration-bg: #e9ecef;
+            --color-illustration-border: var(--color-accent);
+            --container-width: 800px;
+            --toc-width: 220px;
+            --layout-gap: calc(var(--spacing-unit) * 2.5);
+            --main-wrapper-width: calc(var(--container-width) + var(--toc-width) + var(--layout-gap));
+            --spacing-unit: 1rem;
+            --border-radius: 6px;
+            --transition-speed: 0.3s;
+            --transition-speed-fast: 0.15s;
+            --header-height: 65px;
+        }
+
+        body.dark-mode {
+            --color-text: #e9ecef;
+            --color-bg: #121212;
+            --color-primary: #4dabf7;
+            --color-secondary: #adb5bd;
+            --color-accent: #ff922b;
+            --color-border: #495057;
+            --color-code-bg: #2a2a2a;
+            --color-blockquote-border: var(--color-primary);
+            --color-illustration-bg: #343a40;
+            --color-illustration-border: var(--color-accent);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            font-size: 100%;
+        }
+
+        body {
+            font-family: var(--font-primary);
+            line-height: 1.7;
+            color: var(--color-text);
+            background-color: var(--color-bg);
+            transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        img,
+        video,
+        figure,
+        canvas,
+        iframe {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: var(--spacing-unit) 0;
+        }
+
+        a {
+            color: var(--color-primary);
+            text-decoration: none;
+            transition: color var(--transition-speed-fast) ease, opacity var(--transition-speed-fast) ease;
+        }
+
+        a:hover {
+            color: var(--color-accent);
+            text-decoration: underline;
+        }
+
+        *:focus-visible {
+            outline: 3px dashed var(--color-primary);
+            outline-offset: 3px;
+        }
+
+        h2[id],
+        h3[id],
+        h4[id],
+        section[id] {
+            scroll-margin-top: calc(var(--header-height) + var(--spacing-unit) * 1.5);
+        }
+
+        .container {
+            width: 90%;
+            max-width: var(--container-width);
+            margin: 0 auto;
+            padding: 0 calc(var(--spacing-unit) / 2);
+        }
+
+        .content-wrapper {
+            width: 90%;
+            max-width: var(--main-wrapper-width);
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: minmax(0, var(--container-width)) auto;
+            gap: var(--layout-gap);
+            align-items: start;
+        }
+
+        .article-column {
+            grid-column: 1 / 2;
+            max-width: 100%;
+        }
+
+        .toc-column {
+            grid-column: 2 / 3;
+            width: var(--toc-width);
+            position: sticky;
+            top: calc(var(--header-height) + var(--spacing-unit) * 1.5);
+            height: calc(100vh - var(--header-height) - var(--spacing-unit) * 3);
+            overflow-y: auto;
+        }
+
+        .back-to-blog {
+            display: inline-block;
+            margin-bottom: calc(var(--spacing-unit) * 1.5);
+            font-size: 0.95rem;
+            color: var(--color-secondary);
+            text-decoration: none;
+            transition: color var(--transition-speed-fast) ease;
+        }
+
+        .back-to-blog:hover {
+            color: var(--color-primary);
+            text-decoration: underline;
+        }
+
+        #progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+            width: 0%;
+            z-index: 100;
+            transition: width 0.1s linear;
+        }
+
+        .site-header {
+            background-color: rgba(var(--color-bg-rgb, 255, 255, 255), 0.85);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            padding: calc(var(--spacing-unit) * 0.75) 0;
+            position: sticky;
+            top: 0;
+            z-index: 99;
+            transition: background-color var(--transition-speed) ease, border-color var(--transition-speed) ease;
+            height: var(--header-height);
+        }
+
+        body.dark-mode .site-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            --color-bg-rgb: 255, 255, 255;
+            --color-primary-rgb: 13, 110, 253;
+        }
+
+        body.dark-mode {
+            --color-bg-rgb: 18, 18, 18;
+            --color-primary-rgb: 77, 171, 247;
+        }
+
+        .site-header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 100%;
+            max-width: var(--main-wrapper-width);
+        }
+
+        .logo {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--color-text);
+            transition: color var(--transition-speed-fast) ease;
+        }
+
+        .logo:hover {
+            text-decoration: none;
+            color: var(--color-primary);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: calc(var(--spacing-unit) * 1.2);
+        }
+
+        .header-actions button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.3rem;
+            color: var(--color-secondary);
+            transition: color var(--transition-speed-fast) ease, transform var(--transition-speed-fast) ease;
+            padding: 5px;
+        }
+
+        .header-actions button:hover {
+            color: var(--color-primary);
+            transform: scale(1.1);
+            background-color: rgba(var(--color-primary-rgb), 0.08);
+            border-radius: 50%;
+        }
+
+        .header-actions button:focus-visible {
+            outline: 2px solid var(--color-primary);
+            outline-offset: 2px;
+            background-color: rgba(var(--color-primary-rgb), 0.08);
+            border-radius: 50%;
+        }
+
+        #search-input {
+            display: none;
+            border: 1px solid var(--color-border);
+            padding: 6px 10px;
+            border-radius: var(--border-radius);
+            background-color: var(--color-bg);
+            color: var(--color-text);
+        }
+
+        body.search-active #search-input {
+            display: inline-block;
+            animation: fadeIn 0.3s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateX(10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0)
+            }
+        }
+
+        .main-content {
+            flex-grow: 1;
+            padding: calc(var(--spacing-unit) * 2.5) 0;
+        }
+
+        .blog-post {
+            background-color: var(--color-bg);
+            transition: background-color var(--transition-speed) ease;
+        }
+
+        .post-featured-image {
+            margin-bottom: calc(var(--spacing-unit) * 2);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            transition: box-shadow var(--transition-speed) ease;
+        }
+
+        body.dark-mode .post-featured-image {
+            box-shadow: 0 10px 30px rgba(255, 255, 255, 0.05);
+        }
+
+        .post-featured-image img {
+            width: 100%;
+            max-width: none;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            max-height: 350px;
+            object-fit: cover;
+        }
+
+        .post-meta {
+            font-size: 0.9rem;
+            color: var(--color-secondary);
+            margin-bottom: var(--spacing-unit);
+            display: flex;
+            flex-wrap: wrap;
+            gap: calc(var(--spacing-unit) * 1.2);
+            align-items: center;
+        }
+
+        .post-meta .category a {
+            background-color: var(--color-primary);
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: calc(var(--border-radius) / 1.5);
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            transition: background-color var(--transition-speed-fast) ease, transform var(--transition-speed-fast) ease;
+            display: inline-block;
+        }
+
+        .post-meta .category a:hover {
+            background-color: var(--color-accent);
+            text-decoration: none;
+            transform: translateY(-2px);
+        }
+
+        .post-title {
+            font-size: 2.8rem;
+            font-family: var(--font-serif);
+            font-weight: 700;
+            line-height: 1.25;
+            margin-bottom: var(--spacing-unit);
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .author-info {
+            display: flex;
+            align-items: center;
+            gap: calc(var(--spacing-unit) * 0.75);
+            margin-bottom: calc(var(--spacing-unit) * 2.5);
+            font-size: 0.95rem;
+        }
+
+        .author-info .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--color-border);
+        }
+
+        .author-info .author-name {
+            font-weight: 500;
+            color: var(--color-text);
+            transition: color var(--transition-speed-fast) ease;
+        }
+
+        .content-body {
+            font-family: var(--font-serif);
+            font-size: 1.15rem;
+            line-height: 1.8;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .content-body>*+* {
+            margin-top: calc(var(--spacing-unit) * 1.8);
+        }
+
+        .content-body h2,
+        .content-body h3,
+        .content-body h4 {
+            font-family: var(--font-primary);
+            font-weight: 700;
+            line-height: 1.3;
+            margin-top: calc(var(--spacing-unit) * 3);
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .content-body h2[id] {
+            font-size: 2rem;
+            border-bottom: 2px solid var(--color-primary);
+            padding-bottom: 5px;
+            display: inline-block;
+        }
+
+        .content-body h3[id] {
+            font-size: 1.6rem;
+        }
+
+        .content-body h4[id] {
+            font-size: 1.3rem;
+            color: var(--color-primary);
+        }
+
+        .content-body ul,
+        .content-body ol {
+            margin-left: calc(var(--spacing-unit) * 1.5);
+            padding-left: var(--spacing-unit);
+        }
+
+        .content-body li {
+            margin-bottom: calc(var(--spacing-unit) * 0.5);
+        }
+
+        .content-body blockquote {
+            border-left: 5px solid var(--color-blockquote-border);
+            padding-left: calc(var(--spacing-unit) * 1.5);
+            margin-left: 0;
+            font-style: italic;
+            font-size: 1.2rem;
+            color: var(--color-secondary);
+            transition: border-color var(--transition-speed) ease, color var(--transition-speed) ease;
+        }
+
+        .content-body code {
+            font-family: var(--font-mono);
+            background-color: var(--color-code-bg);
+            padding: 3px 6px;
+            border-radius: var(--border-radius);
+            font-size: 0.9em;
+            color: var(--color-text);
+            transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+        }
+
+        body.dark-mode .content-body code {
+            color: #f8f9fa;
+        }
+
+        .content-body pre {
+            background-color: var(--color-code-bg);
+            padding: calc(var(--spacing-unit) * 1.5);
+            border-radius: var(--border-radius);
+            overflow-x: auto;
+            position: relative;
+            transition: background-color var(--transition-speed) ease;
+            border: 1px solid var(--color-border);
+            margin: var(--spacing-unit) 0;
+        }
+
+        .content-body pre code {
+            background-color: transparent;
+            padding: 0;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+            display: block;
+        }
+
+        body.dark-mode .content-body pre code {
+            color: #f8f9fa;
+        }
+
+        .content-body figure {
+            margin: calc(var(--spacing-unit) * 2) 0;
+        }
+
+        .content-body figcaption {
+            text-align: center;
+            font-size: 0.9rem;
+            color: var(--color-secondary);
+            margin-top: calc(var(--spacing-unit) * 0.5);
+        }
+
+        .post-tags {
+            margin-top: calc(var(--spacing-unit) * 3);
+            padding-top: calc(var(--spacing-unit) * 1.5);
+            border-top: 1px solid var(--color-border);
+            transition: border-color var(--transition-speed) ease;
+        }
+
+        .post-tags span {
+            font-weight: 600;
+            margin-right: var(--spacing-unit);
+            color: var(--color-secondary);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .post-tags a {
+            display: inline-block;
+            background-color: var(--color-code-bg);
+            color: var(--color-secondary);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            margin-right: calc(var(--spacing-unit) / 2);
+            margin-bottom: calc(var(--spacing-unit) / 2);
+            transition: background-color var(--transition-speed-fast) ease, color var(--transition-speed-fast) ease, transform var(--transition-speed-fast) ease;
+            border: 1px solid var(--color-border);
+        }
+
+        .post-tags a:hover {
+            background-color: var(--color-primary);
+            color: #fff;
+            text-decoration: none;
+            transform: translateY(-2px) scale(1.03);
+            border-color: var(--color-primary);
+        }
+
+        .social-share {
+            margin-top: calc(var(--spacing-unit) * 3);
+            padding: calc(var(--spacing-unit) * 2.5);
+            /* Increased from 2 */
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            background-color: var(--color-code-bg);
+            text-align: center;
+            transition: border-color var(--transition-speed) ease, background-color var(--transition-speed) ease;
+        }
+
+        .social-share h3 {
+            margin-bottom: calc(var(--spacing-unit) * 2);
+            /* Increased from 1.5 */
+            font-size: 1.4rem;
+            /* Increased from 1.2rem */
+            font-weight: 600;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .share-buttons a,
+        .share-buttons button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin: 8px;
+            padding: 12px 20px;
+            /* Reduced from 14px 24px */
+            border-radius: var(--border-radius);
+            color: #fff;
+            font-size: 1rem;
+            /* Reduced from 1.1rem */
+            font-weight: 500;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+            width: 120px;
+            /* Fixed width for all buttons */
+            height: 44px;
+            /* Fixed height for all buttons */
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            white-space: nowrap;
+            /* Prevent text wrapping */
+            overflow: hidden;
+            /* Hide overflow text */
+            text-overflow: ellipsis;
+            /* Add ... for long text */
+        }
+
+        .share-buttons a:hover,
+        .share-buttons button:hover {
+            opacity: 0.9;
+            transform: translateY(-3px) scale(1.02);
+            text-decoration: none;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        .share-facebook {
+            background-color: #1877F2;
+        }
+
+        .share-twitter {
+            background-color: #1DA1F2;
+        }
+
+        .share-linkedin {
+            background-color: #0056b3;
+        }
+
+        .share-email {
+            background-color: #0056b3;
+        }
+
+        .share-copy {
+            background-color: #0056b3;
+        }
+
+        .share-copy.copied {
+            background-color: #28a745 !important;
+        }
+
+        #native-share-button {
+            background-color: #0056b3;
+        }
+
+        .author-bio {
+            margin-top: calc(var(--spacing-unit) * 4);
+            padding: calc(var(--spacing-unit) * 2);
+            background-color: var(--color-code-bg);
+            border-radius: var(--border-radius);
+            display: flex;
+            gap: calc(var(--spacing-unit) * 1.5);
+            align-items: flex-start;
+            transition: background-color var(--transition-speed) ease;
+            border: 1px solid var(--color-border);
+        }
+
+        .author-bio .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 3px solid var(--color-bg);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .author-bio-content h4 {
+            margin-bottom: calc(var(--spacing-unit) / 1.5);
+            font-size: 1.3rem;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .author-bio-content h4.connect-heading {
+            font-size: 1.2rem;
+            margin-top: calc(var(--spacing-unit) * 1.5);
+            margin-bottom: calc(var(--spacing-unit) * 0.75);
+            color: var(--color-primary);
+            font-weight: 600;
+        }
+
+        .author-bio-content p {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--color-secondary);
+            transition: color var(--transition-speed) ease;
+            margin-bottom: var(--spacing-unit);
+        }
+
+        .author-social-links {
+            margin-top: calc(var(--spacing-unit) * 1.5);
+        }
+
+        .author-social-links a {
+            margin-right: 12px;
+            font-size: 1.3rem;
+            color: var(--color-secondary);
+            transition: color var(--transition-speed-fast) ease, transform var(--transition-speed-fast) ease;
+            display: inline-block;
+        }
+
+        .author-social-links a:hover {
+            color: var(--color-primary);
+            transform: scale(1.1);
+        }
+
+        .author-social-links a svg {
+            width: 20px;
+            height: 20px;
+            vertical-align: middle;
+            fill: currentColor;
+        }
+
+        .related-posts {
+            margin-top: calc(var(--spacing-unit) * 4);
+            padding-top: calc(var(--spacing-unit) * 2.5);
+            border-top: 1px solid var(--color-border);
+            transition: border-color var(--transition-speed) ease;
+        }
+
+        .related-posts h2 {
+            text-align: center;
+            margin-bottom: calc(var(--spacing-unit) * 2);
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .related-posts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: calc(var(--spacing-unit) * 1.5);
+        }
+
+        .related-posts-grid.single-next {
+            grid-template-columns: 1fr;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .related-post-card {
+            border: 1px solid var(--color-border);
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            background-color: var(--color-bg);
+            transition: border-color var(--transition-speed) ease, box-shadow 0.3s ease, transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .related-post-card:hover {
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            border-color: var(--color-primary);
+            transform: translateY(-5px);
+        }
+
+        body.dark-mode .related-post-card {
+            background-color: var(--color-code-bg);
+        }
+
+        body.dark-mode .related-post-card:hover {
+            box-shadow: 0 8px 25px rgba(255, 255, 255, 0.08);
+        }
+
+        .related-post-card img {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            border-bottom: 1px solid var(--color-border);
+            transition: transform 0.3s ease;
+            margin: 0;
+        }
+
+        .related-post-card:hover img {
+            transform: scale(1.05);
+        }
+
+        .related-post-card-content {
+            padding: calc(var(--spacing-unit) * 1.2);
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .related-post-card h3 {
+            font-size: 1.1rem;
+            margin-bottom: calc(var(--spacing-unit) / 1.5);
+            line-height: 1.4;
+            flex-grow: 1;
+        }
+
+        .related-post-card h3 a {
+            color: var(--color-text);
+            transition: color var(--transition-speed-fast) ease;
+        }
+
+        .related-post-card h3 a:hover {
+            color: var(--color-primary);
+            text-decoration: none;
+        }
+
+        .related-post-card .post-meta {
+            font-size: 0.8rem;
+            margin-top: var(--spacing-unit);
+            margin-bottom: 0;
+            gap: calc(var(--spacing-unit) / 1.5);
+            color: var(--color-secondary);
+        }
+
+        .comments-section {
+            margin-top: calc(var(--spacing-unit) * 4);
+            padding-top: calc(var(--spacing-unit) * 2.5);
+            border-top: 1px solid var(--color-border);
+            transition: border-color var(--transition-speed) ease;
+        }
+
+        .comments-section h2 {
+            margin-bottom: calc(var(--spacing-unit) * 1.8);
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--color-text);
+            transition: color var(--transition-speed) ease;
+        }
+
+        .gh-comments-info {
+            background-color: var(--color-illustration-bg);
+            border: 1px dashed var(--color-secondary);
+            padding: calc(var(--spacing-unit) * 1.5);
+            margin: calc(var(--spacing-unit)*2) 0;
+            border-radius: var(--border-radius);
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--color-secondary);
+        }
+
+        .gh-comments-info p {
+            margin-bottom: 1em;
+        }
+
+        .gh-comments-info strong {
+            color: var(--color-text);
+        }
+
+        .gh-comments-info code {
+            font-size: 0.85em;
+            padding: 2px 5px;
+            background-color: rgba(0, 0, 0, 0.05);
+            border-radius: 3px;
+        }
+
+        body.dark-mode .gh-comments-info code {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        #comment-thread-container {
+            margin-top: calc(var(--spacing-unit) * 2);
+        }
+
+        .site-footer {
+            background-color: var(--color-code-bg);
+            color: var(--color-secondary);
+            padding: calc(var(--spacing-unit) * 2.5) 0;
+            margin-top: calc(var(--spacing-unit) * 4);
+            font-size: 0.9rem;
+            text-align: center;
+            transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+            border-top: 1px solid var(--color-border);
+        }
+
+        .site-footer .container {
+            max-width: var(--main-wrapper-width);
+        }
+
+        .site-footer a {
+            color: var(--color-secondary);
+            transition: color var(--transition-speed-fast) ease;
+        }
+
+        .site-footer a:hover {
+            color: var(--color-primary);
+        }
+
+        .footer-links {
+            margin-top: calc(var(--spacing-unit) / 1.5);
+        }
+
+        .footer-links a {
+            margin: 0 10px;
+        }
+
+        #back-to-top {
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            background-color: var(--color-primary);
+            color: #fff;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 1.8rem;
+            line-height: 50px;
+            text-align: center;
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity var(--transition-speed) ease, visibility var(--transition-speed) ease, background-color var(--transition-speed-fast) ease, transform 0.2s ease;
+            z-index: 90;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        #back-to-top.visible {
+            opacity: 0.8;
+            visibility: visible;
+            transform: scale(1);
+        }
+
+        #back-to-top:hover {
+            opacity: 1;
+            background-color: var(--color-accent);
+            transform: scale(1.1);
+        }
+
+        #back-to-top:active {
+            transform: scale(1);
+        }
+
+        #toc-container {
+            padding: calc(var(--spacing-unit) * 1);
+            border-left: 1px solid var(--color-border);
+            transition: border-color var(--transition-speed) ease;
+        }
+
+        #toc-container h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: var(--spacing-unit);
+            padding-bottom: calc(var(--spacing-unit) * 0.5);
+            border-bottom: 1px solid var(--color-border);
+            color: var(--color-text);
+        }
+
+        #toc-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        #toc-list li {
+            margin-bottom: calc(var(--spacing-unit) * 0.5);
+        }
+
+        #toc-list a {
+            display: block;
+            color: var(--color-secondary);
+            padding: 4px 0;
+            transition: color var(--transition-speed-fast), border-left-color var(--transition-speed-fast), transform var(--transition-speed-fast);
+            border-left: 3px solid transparent;
+            padding-left: calc(var(--spacing-unit) * 0.75);
+            text-decoration: none;
+        }
+
+        #toc-list a:hover {
+            color: var(--color-primary);
+            transform: translateX(3px);
+            text-decoration: none;
+        }
+
+        #toc-list a.active {
+            color: var(--color-primary);
+            font-weight: 600;
+            border-left-color: var(--color-primary);
+        }
+
+        @media (max-width: 1024px) {
+            .content-wrapper {
+                grid-template-columns: 1fr;
+                max-width: var(--container-width);
+                width: 90%;
+            }
+
+            .toc-column {
+                display: none;
+            }
+
+            .site-header .container,
+            .site-footer .container {
+                max-width: var(--container-width);
+            }
+
+            .post-featured-image img {
+                max-width: 800px;
+                max-height: 300px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .post-title {
+                font-size: 2.2rem;
+            }
+
+            .content-body {
+                font-size: 1.1rem;
+            }
+
+            .content-body h2[id] {
+                font-size: 1.8rem;
+            }
+
+            .content-body h3[id] {
+                font-size: 1.5rem;
+            }
+
+            .author-bio {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+
+            .author-bio .avatar {
+                margin-bottom: var(--spacing-unit);
+            }
+
+            .post-featured-image img {
+                max-height: 250px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .related-posts-grid.single-next {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body class="blog-post-1">
+    <div id="progress-bar"></div>
+    <header class="site-header">
+        <div class="container">
+            <a href="#" class="logo">Rohini's Blog</a>
+            <div class="header-actions">
+                <input type="search" id="search-input" placeholder="Search posts..." aria-label="Search Input">
+                <button id="search-toggle" aria-label="Toggle Search" title="Search">🔍</button>
+                <button id="theme-toggle" aria-label="Toggle Dark Mode" title="Toggle Dark Mode">🌓</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <div class="content-wrapper">
+            <a href="bloghome.html" class="back-to-blog">← Back to Home</a>
+            <div class="article-column">
+                <article class="blog-post" itemscope itemtype="http://schema.org/BlogPosting">
+                    <!-- Featured Image -->
+                    <figure class="post-featured-image">
+                        <img src="assets/blog_cover_image/blog-1.png"
+                            alt="Conceptual visualization of AI sustainability and environmental impact"
+                            itemprop="image" loading="eager">
+                    </figure>
+
+                    <!-- Post Meta -->
+                    <div class="post-meta">
+                        <span class="category"><a href="#category-artificial-intelligence"
+                                itemprop="articleSection">Artificial Intelligence</a></span>
+                        <span class="category"><a href="#category-sustainability"
+                                itemprop="articleSection">Sustainability</a></span>
+                        <span class="category"><a href="#category-environment"
+                                itemprop="articleSection">Environment</a></span>
+                        <span class="reading-time" title="Estimated reading time">⏱️ Calculating...</span>
+                        <time class="publication-date" datetime="2025-07-29" itemprop="datePublished">July 29,
+                            2025</time>
+                    </div>
+
+                    <!-- Post Title -->
+                    <h1 class="post-title" itemprop="headline">The Silent Cost of Intelligence: A Deep Dive into the
+                        Sustainability Challenge of LLMs</h1>
+
+                    <!-- Author Info -->
+                    <div class="author-info" itemprop="author" itemscope itemtype="http://schema.org/Person">
+                        <img src="assets/myself/Rohini profile.png" alt="Rohini R Avatar" class="avatar"
+                            itemprop="image">
+                        <span class="author-name" itemprop="name">Rohini R</span>
+                    </div>
+
+                    <!-- Content Body -->
+                    <div class="content-body" itemprop="articleBody">
+                        <p>In an era where artificial intelligence is revolutionizing industries, streamlining
+                            workflows, and magnifying human imagination, Large Language Models (LLMs) have taken center
+                            stage. These models — trained on massive datasets and powered by billions of parameters —
+                            are powering innovations across everything from chatbots and code writing to document
+                            summarization and medical diagnosis.</p>
+
+                        <p>But whereas most of the attention is on what LLMs can accomplish, hardly anyone is discussing
+                            what it takes to maintain them operationally — environmentally.</p>
+
+                        <blockquote>
+                            <p>The sustainability challenge of LLMs is real, and growing.</p>
+                        </blockquote>
+
+                        <p>From the enormous energy needed to train the models to the steady computational burden during
+                            inference, the climate cost of AI is a challenge industry cannot afford to ignore anymore.
+                        </p>
+
+                        <h2 id="understanding-energy-cost">Understanding the Hidden Energy Cost of LLMs</h2>
+
+                        <p>It takes a lot of energy to train a large-scale language model. Figured estimates from
+                            publicly available studies (e.g., Strubell et al., 2019) project that training a single
+                            large model is equivalent to producing 500 to 600 kilograms of CO₂, the same as driving the
+                            average gasoline-fueled car 600 to 1,000 kilometers. That comes from weeks of training on
+                            thousands of GPUs — commonly in high-performance data centers.</p>
+
+                        <blockquote>
+                            <p>But training isn't the whole story.</p>
+                        </blockquote>
+
+                        <p>These models are then deployed into production — used to drive chatbots, search engines,
+                            virtual assistants, and many more applications — and they are executed at enormous scale,
+                            frequently 24/7. Every query submitted to a model requires drastic computation across tens
+                            or hundreds of layers. And since these models are applied so much, the energy consumed
+                            during inference can quickly surpass that of training.</p>
+
+                        <blockquote>
+                            <p>In short: inference is the silent emitter.</p>
+                        </blockquote>
+
+                        <h2 id="inference-attention">Why Inference Needs More Attention</h2>
+
+                        <p>The AI ecosystem has done an impressive job of optimizing training. Methods such as
+                            mixed-precision training, gradient checkpointing, and hardware acceleration have
+                            dramatically reduced training expenses. But inference — the phase when a model actually
+                            serves users — remains a fixed cost.</p>
+
+                        <p>Here's why that's a problem:</p>
+
+                        <ul>
+                            <li>Inference workloads often run nonstop, especially in production systems with high user
+                                demand.</li>
+                            <li>Every query can trigger the full transformer stack, with minimal or no reuse between
+                                queries.</li>
+                            <li>Since users demand response speed, inference usually runs on energy-intensive GPUs even
+                                for low-complexity tasks.</li>
+                            <li>There is no intrinsic mechanism for dynamically reducing computation depending on task
+                                complexity or user priority.</li>
+                        </ul>
+
+                        <p>Over time, this adds up to a large and continuous energy footprint.</p>
+
+                        <h2 id="challenging-factors">What Makes Sustainable Inference So Challenging?</h2>
+
+                        <h3 id="lack-visibility">1. Lack of Visibility into Energy Use</h3>
+
+                        <p>Developers hardly ever get to know how much energy their models consume during deployment.
+                            Cloud infrastructure abstracts these metrics, and energy reports tend not to get exposed at
+                            the model level.</p>
+
+                        <h3 id="no-benchmarks">2. No Carbon-Aware Benchmarks</h3>
+
+                        <p>As models are compared on accuracy, latency, and fairness, there is no common metric for
+                            energy or CO₂ efficiency. This hinders deployment choices being compared based on
+                            sustainability.</p>
+
+                        <h3 id="static-inference">3. Inference is Seen as Static</h3>
+
+                        <p>Inference is seldom dynamically optimized. While training comes with checkpoints and
+                            modifiable hyperparameters, inference pipelines sometimes don't scale with context or
+                            complexity — they go full-blast on every query.</p>
+
+                        <h3 id="trade-offs">4. Performance Trade-Offs Are Poorly Understood</h3>
+
+                        <p>Can we reduce energy use slightly by compromising a bit on accuracy — say 1–2% — in low-risk
+                            applications? Maybe. But today, there's little research quantifying this trade-off.</p>
+
+                        <h2 id="greener-deployment">A Path Toward Greener AI Deployment</h2>
+
+                        <p>To create genuinely sustainable AI systems, we need to begin designing for carbon efficiency
+                            — not just raw performance. Some directions the community is beginning to explore include:
+                        </p>
+
+                        <ul>
+                            <li>Real-time energy monitoring tools (e.g., CodeCarbon, Carbontracker) that enable
+                                visualization of emissions on the model level.</li>
+                            <li>New metrics like energy per token, CO₂ per query, or emissions per second — to go
+                                alongside accuracy and latency.</li>
+                            <li>Energy-aware orchestration, where workloads are moved to greener geographic locations or
+                                scheduled during off-peak energy windows.</li>
+                            <li>Model pruning, quantization, and adaptive routing to reduce the computational load
+                                without degrading output quality.</li>
+                            <li>Toolchains and frameworks that make carbon metrics first-class citizens in the MLOps
+                                pipeline.</li>
+                        </ul>
+
+                        <p>These aren't just technical changes, but a culture shift needed to develop more responsible
+                            AI.</p>
+
+                        <h2 id="ecosystem-progress">What the Ecosystem Is Doing Right</h2>
+
+                        <p>The tide is fortunately turning. A few organizations and initiatives are leading by example:
+                        </p>
+
+                        <ul>
+                            <li>Hugging Face has published open-source tools such as codecarbon to estimate emissions.
+                            </li>
+                            <li>Google, Meta, and Microsoft are producing research on carbon-aware infrastructure and
+                                model efficiency.</li>
+                            <li>OpenAI and others are exploring how to cut down memory footprint and inference
+                                redundancy.</li>
+                            <li>Climate Change AI is closing the gap between machine learning and climate science,
+                                inspiring cross-disciplinary collaboration.</li>
+                        </ul>
+
+                        <p>But more collaboration is needed — especially from independent researchers, startups, and
+                            academic labs — to make carbon-aware AI the norm, not the exception.</p>
+
+                        <h2 id="call-to-innovate">A Call to Innovate Sustainably</h2>
+
+                        <p>The solution is not to stop developing powerful LLMs. The solution is to do so responsibly.
+                            We must broaden our definition of model efficiency. In addition to FLOPs and throughput, we
+                            have to take into account environmental expense. It's time for us to craft models and
+                            systems that aren't just intelligent — but sustainable.</p>
+
+                        <h2 id="final-thoughts">Final Thoughts</h2>
+
+                        <p>The discussion so far on AI has been mostly about speed, scale, and accuracy — rightfully so.
+                            But as LLMs become more a part of our day-to-day lives, it's time we widen this discussion
+                            to encompass sustainability.</p>
+
+                        <p>Energy-efficient AI is not only a technical issue; it's a shared responsibility. We all have
+                            a stake in influencing how responsibly this technology can grow — from researchers and
+                            developers to infrastructure providers and policy makers.</p>
+
+                        <p>By highlighting more the invisible carbon costs of inference and pushing for carbon-conscious
+                            AI systems, we are that much closer to bringing innovation in line with environmental
+                            responsibility.</p>
+
+                        <p>This blog is not just a reflection — it's a starting point.</p>
+
+                        <p>As researchers and technologists — Sivanesan B, Vijayalakshmi N, Shriaarthy E, and I — we're
+                            exploring new ways to reduce the environmental footprint of AI without compromising quality.
+                            Stay tuned as we continue our work toward making LLM inference greener and more responsible.
+                        </p>
+                    </div>
+
+                    <!-- Post Tags -->
+                    <div class="post-tags" itemprop="keywords">
+                        <span>Tags:</span>
+                        <a href="#tag-artificial-intelligence">Artificial Intelligence</a>
+                        <a href="#tag-sustainability">Sustainability</a>
+                        <a href="#tag-llm">LLM</a>
+                        <a href="#tag-environment">Environment</a>
+                        <a href="#tag-carbon-footprint">Carbon Footprint</a>
+                        <a href="#tag-green-ai">Green AI</a>
+                        <a href="#tag-machine-learning">Machine Learning</a>
+                    </div>
+
+                    <!-- Social Share Section -->
+                    <div class="social-share">
+                        <h3>Share This Post</h3>
+                        <div class="share-buttons">
+                            <a href="https://www.linkedin.com/shareArticle?mini=true&url=https://medium.com/p/51d1dd6d8bfa&title=AI's%20Blind%20Spot"
+                                class="share-linkedin" target="_blank" rel="noopener noreferrer"
+                                aria-label="Share on LinkedIn">LinkedIn</a>
+                            <a href="mailto:?subject=Check%20out%20this%20post%20on%20AI%20causality!&body=Thought%20you%20might%20find%20this%20interesting%3A%0A%0Ahttps://medium.com/p/51d1dd6d8bfa"
+                                class="share-email" aria-label="Share via Email">Email</a>
+                            <button id="copy-link-button" class="share-copy" aria-label="Copy post link">Copy
+                                Link</button>
+                            <button id="native-share-button" aria-label="Share natively"
+                                style="display: none;">Share</button>
+                        </div>
+                    </div>
+
+                    <!-- Author Bio -->
+                    <section class="author-bio" itemprop="author" itemscope itemtype="http://schema.org/Person">
+                        <img src="assets/myself/Rohini profile.png" alt="Rohini R Avatar" class="avatar"
+                            itemprop="image">
+                        <div class="author-bio-content">
+                            <h4 itemprop="name">Rohini R</h4>
+                            <p itemprop="description">AI researcher passionate about sustainable machine learning and
+                                environmental responsibility in technology. Exploring innovative approaches to reduce
+                                the carbon footprint of large language models while maintaining performance
+                                quality.Let's connect and grow together!</p>
+                            <div class="author-social-links">
+                                <a href="https://www.linkedin.com/in/rohini-r-ba410b258" target="_blank"
+                                    rel="noopener me" aria-label="LinkedIn" title="LinkedIn">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                                        fill="currentColor">
+                                        <path
+                                            d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+                                    </svg>
+                                </a>
+                                <a href="mailto:rohiniramesh2005@gmail.com" aria-label="Email" title="Email">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor"
+                                        viewBox="0 0 22 22">
+                                        <path
+                                            d="M1.5 4.5h21v15h-21v-15zm19.5 1.5l-9 7.5-9-7.5v12h18v-12zm-9 6l9-7.5h-18l9 7.5z" />
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Comments Section -->
+                    <section id="comments" class="comments-section">
+                        <h2>Join the Discussion (<span id="comment-count">0</span>)</h2>
+                        <div class="gh-comments-info">
+                            <p><strong>Comments via GitHub Discussions:</strong> This blog uses <a
+                                    href="https://giscus.app/" target="_blank" rel="noopener">Giscus</a>, which
+                                leverages GitHub Discussions for comments.</p>
+                            <p>You'll need a GitHub account to comment. Comments will appear in a dedicated Discussion
+                                category within the blog's repository.</p>
+                        </div>
+                        <div id="comment-thread-container">
+                            <!-- Replace with your actual Giscus configuration -->
+                            <script src="https://giscus.app/client.js" data-repo="rohiniramesh28/rohini-blog-comments"
+                                data-repo-id="R_kgDOPZVEXA" data-category="General"
+                                data-category-id="DIC_kwDOPZVEXM4Ct2Wh" data-mapping="pathname" data-strict="0"
+                                data-reactions-enabled="1" data-emit-metadata="0" data-input-position="bottom"
+                                data-theme="preferred_color_scheme" data-lang="en" crossorigin="anonymous" async>
+                                </script>
+                            <noscript>Please enable JavaScript to view the comments powered by Giscus.</noscript>
+                        </div>
+                    </section>
+                </article>
+            </div>
+
+            <!-- Table of Contents Column -->
+            <aside class="toc-column">
+                <nav id="toc-container" aria-label="Table of Contents">
+                    <h3>Table of Contents</h3>
+                    <ol id="toc-list">
+                        <li><a href="#understanding-energy-cost">Understanding the Hidden Energy Cost</a></li>
+                        <li><a href="#inference-attention">Why Inference Needs More Attention</a></li>
+                        <li><a href="#challenging-factors">What Makes Sustainable Inference Challenging</a></li>
+                        <li><a href="#greener-deployment">A Path Toward Greener AI Deployment</a></li>
+                        <li><a href="#ecosystem-progress">What the Ecosystem Is Doing Right</a></li>
+                        <li><a href="#call-to-innovate">A Call to Innovate Sustainably</a></li>
+                        <li><a href="#final-thoughts">Final Thoughts</a></li>
+                    </ol>
+                </nav>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>&copy; 2025 Rohini R. Exploring sustainable AI and responsible technology.</p>
+            <div class="footer-links">
+                <a href="#privacy">Privacy Policy</a> |
+                <a href="#terms">Terms of Use</a> |
+                <a href="#contact">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <button id="back-to-top" aria-label="Back to top" title="Back to top" style="transform: scale(0);">↑</button>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Theme Toggle
+            const themeToggleButton = document.getElementById('theme-toggle');
+            const prefersDarkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+            const currentTheme = localStorage.getItem('theme');
+            const sunIcon = '☀️';
+            const moonIcon = '🌓';
+            let isDarkMode = false;
+
+            const setTheme = (theme) => {
+                isDarkMode = theme === 'dark';
+                document.body.classList.toggle('dark-mode', isDarkMode);
+                themeToggleButton.textContent = isDarkMode ? sunIcon : moonIcon;
+                themeToggleButton.setAttribute('aria-label', `Switch to ${isDarkMode ? 'Light' : 'Dark'} Mode`);
+                localStorage.setItem('theme', theme);
+
+                const giscusFrame = document.querySelector('iframe.giscus-frame');
+                if (giscusFrame) {
+                    giscusFrame.contentWindow.postMessage({
+                        giscus: {
+                            setConfig: {
+                                theme: theme === 'dark' ? 'dark' : 'light'
+                            }
+                        }
+                    }, 'https://giscus.app');
+                }
+
+                if (isDarkMode) {
+                    document.body.style.setProperty('--color-bg-rgb', '18, 18, 18');
+                    document.body.style.setProperty('--color-primary-rgb', '77, 171, 247');
+                } else {
+                    document.body.style.setProperty('--color-bg-rgb', '255, 255, 255');
+                    document.body.style.setProperty('--color-primary-rgb', '13, 110, 253');
+                }
+            };
+
+            const initialTheme = currentTheme || (prefersDarkScheme.matches ? 'dark' : 'light');
+            setTheme(initialTheme);
+
+            themeToggleButton.addEventListener('click', () => {
+                setTheme(document.body.classList.contains('dark-mode') ? 'light' : 'dark');
+            });
+
+            prefersDarkScheme.addEventListener('change', (e) => {
+                if (!localStorage.getItem('theme')) setTheme(e.matches ? 'dark' : 'light');
+            });
+
+            // Search Toggle
+            const searchToggleButton = document.getElementById('search-toggle');
+            const searchInput = document.getElementById('search-input');
+
+            searchToggleButton.addEventListener('click', () => {
+                document.body.classList.toggle('search-active');
+                if (document.body.classList.contains('search-active')) searchInput.focus();
+            });
+
+            // Back to Top Button
+            const backToTopButton = document.getElementById('back-to-top');
+
+            window.addEventListener('scroll', () => {
+                const isVisible = window.scrollY > 400;
+                backToTopButton.classList.toggle('visible', isVisible);
+                backToTopButton.style.transform = isVisible ? 'scale(1)' : 'scale(0)';
+            }, { passive: true });
+
+            backToTopButton.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+
+            // Reading Progress Bar
+            const progressBar = document.getElementById('progress-bar');
+
+            const updateProgressBar = () => {
+                const contentBody = document.querySelector('.content-body');
+                if (!contentBody) return;
+
+                const element = document.documentElement;
+                const body = document.body;
+                const scrollableHeight = Math.max(body.scrollHeight, body.offsetHeight,
+                    element.clientHeight, element.scrollHeight, element.offsetHeight
+                ) - window.innerHeight;
+                const scrolled = scrollableHeight > 0 ? (window.scrollY / scrollableHeight) * 100 : 0;
+                progressBar.style.width = `${Math.min(scrolled, 100)}%`;
+            };
+
+            window.addEventListener('scroll', updateProgressBar, { passive: true });
+            window.addEventListener('resize', updateProgressBar);
+            updateProgressBar();
+
+            // Copy Link Button
+            const copyLinkButton = document.getElementById('copy-link-button');
+
+            if (copyLinkButton && navigator.clipboard) {
+                copyLinkButton.addEventListener('click', async () => {
+                    try {
+                        const postUrl = window.location.href;
+                        await navigator.clipboard.writeText(postUrl);
+                        copyLinkButton.textContent = 'Link Copied!';
+                        copyLinkButton.classList.add('copied');
+                        setTimeout(() => {
+                            copyLinkButton.textContent = 'Copy Link';
+                            copyLinkButton.classList.remove('copied');
+                        }, 2000);
+                    } catch (err) {
+                        console.error('Copy link failed:', err);
+                        copyLinkButton.textContent = 'Error';
+                    }
+                });
+            } else if (copyLinkButton) {
+                copyLinkButton.style.display = 'none';
+            }
+
+            // Native Share API Button
+            const nativeShareButton = document.getElementById('native-share-button');
+
+            if (nativeShareButton && navigator.share) {
+                nativeShareButton.style.display = 'inline-flex';
+                nativeShareButton.addEventListener('click', async () => {
+                    try {
+                        const postTitle = document.querySelector('.post-title')?.innerText || document.title;
+                        const shareUrl = window.location.href;
+                        await navigator.share({
+                            title: postTitle,
+                            text: `Check out this post: ${postTitle}`,
+                            url: shareUrl
+                        });
+                    } catch (err) {
+                        if (err.name !== 'AbortError') {
+                            console.error('Share failed:', err);
+                        }
+                    }
+                });
+            } else if (nativeShareButton) {
+                nativeShareButton.style.display = 'none';
+            }
+
+            // Table of Contents Active State Highlighting
+            const tocLinks = document.querySelectorAll('#toc-list a');
+            const sections = [];
+
+            tocLinks.forEach(link => {
+                const sectionId = link.getAttribute('href')?.substring(1);
+                if (sectionId) {
+                    const section = document.getElementById(sectionId);
+                    if (section) sections.push(section);
+                    else console.warn(`TOC link points to non-existent section: #${sectionId}`);
+                }
+            });
+
+            if (tocLinks.length > 0 && sections.length > 0) {
+                const headerHeight = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 65;
+                const topMarginOffset = headerHeight + (1.5 * 16);
+
+                const observerOptions = {
+                    root: null,
+                    rootMargin: `-${topMarginOffset}px 0px -60% 0px`,
+                    threshold: 0
+                };
+
+                const activateTocLink = (id) => {
+                    tocLinks.forEach(link => {
+                        link.classList.remove('active');
+                        if (link.getAttribute('href') === `#${id}`) {
+                            link.classList.add('active');
+                        }
+                    });
+                };
+
+                let lastActiveLink = null;
+
+                const observerCallback = (entries) => {
+                    let topVisibleSectionId = null;
+                    let minTop = Infinity;
+
+                    entries.forEach(entry => {
+                        const rect = entry.boundingClientRect;
+                        if (entry.isIntersecting || rect.bottom > topMarginOffset) {
+                            if (rect.top < minTop) {
+                                minTop = rect.top;
+                                topVisibleSectionId = entry.target.id;
+                            }
+                        }
+                    });
+
+                    if (topVisibleSectionId) {
+                        activateTocLink(topVisibleSectionId);
+                        lastActiveLink = topVisibleSectionId;
+                    } else if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 5) {
+                        if (lastActiveLink) {
+                            activateTocLink(lastActiveLink);
+                        } else if (sections.length > 0) {
+                            activateTocLink(sections[sections.length - 1].id);
+                        }
+                    } else if (window.scrollY === 0) {
+                        if (sections.length > 0) {
+                            activateTocLink(sections[0].id);
+                            lastActiveLink = sections[0].id;
+                        }
+                    }
+                };
+
+                const scrollObserver = new IntersectionObserver(observerCallback, observerOptions);
+                sections.forEach(section => scrollObserver.observe(section));
+            } else {
+                console.log("TOC or Sections not found for active state highlighting.");
+            }
+
+            // Dynamic Reading Time Calculation
+            try {
+                const contentBody = document.querySelector('.content-body');
+                const readingTimeSpan = document.querySelector('.reading-time');
+
+                if (contentBody && readingTimeSpan) {
+                    const text = contentBody.innerText || contentBody.textContent;
+                    const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
+                    const wordsPerMinute = 200;
+                    const minutes = Math.max(1, Math.ceil(wordCount / wordsPerMinute));
+
+                    readingTimeSpan.innerHTML = `⏱️ ~${minutes} min read`;
+                    readingTimeSpan.title = `Estimated reading time: ${minutes} minutes (${wordCount} words)`;
+                }
+            } catch (e) {
+                console.error("Could not calculate reading time:", e);
+                const readingTimeSpan = document.querySelector('.reading-time');
+                if (readingTimeSpan) readingTimeSpan.innerHTML = `⏱️ Reading time N/A`;
+            }
+
+            // Giscus Comment Count
+            const commentCountSpan = document.getElementById('comment-count');
+
+            if (commentCountSpan) {
+                window.addEventListener('message', event => {
+                    if (event.origin !== 'https://giscus.app') return;
+                    if (event.data && event.data.giscus && event.data.giscus.discussion) {
+                        const commentCount = event.data.giscus.discussion.totalCommentCount;
+                        commentCountSpan.textContent = commentCount;
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>
